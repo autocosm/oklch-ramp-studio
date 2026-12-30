@@ -1,1033 +1,129 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>okLCh Ramp Studio</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<meta name="description" content="Build perceptually uniform color ramps on top of the real sRGB gamut, across six color spaces and three illuminants, and copy them as design tokens.">
+<link rel="preconnect" href="https://api.fontshare.com"><link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=excon@400,500,700&display=swap">
 <style>
-  /* ── DARK theme (default) ── */
-  :root {
-    --bg: #07070f;
-    --surface: #0e0e1c;
-    --surface2: #14142a;
-    --border: #1c1c34;
-    --border2: #252545;
-    --text: #d8d8f0;
-    --muted: #5a5a88;
-    --accent: #8b7cf8;
-    --accent2: #5b4fd4;
-    --danger: #f87c6e;
-    --success: #6ef8b0;
-  }
-
-  /* ── LIGHT theme override ── */
-  html[data-theme="light"] {
-    --bg: #f0f0f6;
-    --surface: #e4e4ee;
-    --surface2: #d8d8e8;
-    --border: #c4c4d8;
-    --border2: #b0b0cc;
-    --text: #18182c;
-    --muted: #6060a0;
-    --accent: #5b4fd4;
-    --accent2: #8b7cf8;
-    --danger: #c0402e;
-    --success: #1a7a50;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  html { overflow-x: clip; }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow-x: clip;
-  }
-
-  /* ── HEADER ── */
-  header {
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  .logo {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.18em;
-    color: var(--muted);
-    text-transform: uppercase;
-  }
-
-  .logo span { color: var(--accent); }
-
-  .ramp-name-input {
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--border2);
-    color: var(--text);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 13px;
-    padding: 4px 6px;
-    outline: none;
-    width: 160px;
-    transition: border-color 0.2s;
-  }
-
-  .ramp-name-input:focus { border-color: var(--accent); }
-  .ramp-name-input::placeholder { color: var(--muted); }
-
-  /* ── SWATCH DISPLAY ── */
-  #ramp-display {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-
-  #swatch-row {
-    display: flex;
-    height: clamp(100px, 18vw, 160px);
-    overflow: hidden;
-  }
-
-  .swatch {
-    flex: 1;
-    position: relative;
-    cursor: pointer;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    padding-bottom: 8px;
-  }
-
-  .swatch-label {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    writing-mode: vertical-lr;
-    transform: rotate(180deg);
-    pointer-events: none;
-  }
-
-  .swatch-step-num {
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 9px;
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-
-  .swatch:hover .swatch-step-num { opacity: 0.8; }
-
-  .swatch-wcag {
-    position: absolute;
-    top: 40%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-align: center;
-    line-height: 1.1;
-    pointer-events: none;
-    display: none;
-  }
-  .wcag-mode .swatch-wcag,
-  .apca-mode .swatch-wcag { display: block; }
-  @media (max-width: 560px) { .wcag-ratio { display: none; } }
-  @media (max-width: 380px) {
-    .wcag-mode .swatch-wcag,
-    .apca-mode .swatch-wcag { display: none; }
-  }
-
-
-  .copy-toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%) translateY(60px);
-    background: var(--surface2);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    padding: 8px 18px;
-    border-radius: 4px;
-    transition: transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.25s;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 100;
-    letter-spacing: 0.06em;
-  }
-
-  .copy-toast.show {
-    transform: translateX(-50%) translateY(0);
-    opacity: 1;
-  }
-
-  /* ── CONTROLS GRID ── */
-  #controls {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-  }
-
-  @media (max-width: 800px) {
-    #controls { grid-template-columns: 1fr; }
-  }
-
-  .control-panel {
-    padding: 18px 20px;
-    min-width: 0;
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .control-panel:nth-child(even) { border-right: none; }
-
-  @media (max-width: 800px) {
-    .control-panel { border-right: none; }
-  }
-
-  .panel-title {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 9px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 14px;
-  }
-
-  .slider-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-
-  .slider-label {
-    font-size: 12px;
-    color: var(--muted);
-    width: 90px;
-    flex-shrink: 0;
-    font-weight: 400;
-  }
-
-  input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    flex: 1;
-    height: 2px;
-    background: var(--border2);
-    border-radius: 2px;
-    outline: none;
-    cursor: pointer;
-  }
-
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--accent);
-    cursor: pointer;
-    border: 2px solid var(--bg);
-    box-shadow: 0 0 0 1px var(--accent2);
-    transition: transform 0.1s;
-  }
-
-  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
-
-  input[type="range"]::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--accent);
-    cursor: pointer;
-    border: 2px solid var(--bg);
-    box-shadow: 0 0 0 1px var(--accent2);
-  }
-
-  .slider-val {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    color: var(--text);
-    width: 44px;
-    text-align: right;
-    flex-shrink: 0;
-  }
-
-  input.slider-val {
-    background: transparent;
-    border: 1px solid var(--border2);
-    border-radius: 3px;
-    padding: 1px 3px;
-    outline: none;
-    cursor: text;
-    appearance: textfield;
-    -moz-appearance: textfield;
-  }
-  input.slider-val::-webkit-inner-spin-button,
-  input.slider-val::-webkit-outer-spin-button { -webkit-appearance: none; }
-  input.slider-val:focus { border-color: var(--accent); }
-
-  /* ── HUE GRADIENT TRACK ── */
-  #hueSlider {
-    height: 6px;
-  }
-
-  /* ── GAMUT TOGGLE ── */
-  .toggle-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-
-  .toggle-label {
-    font-size: 12px;
-    color: var(--muted);
-    flex: 1;
-  }
-
-  .toggle-row > div:first-child {
-    width: 90px;
-    flex-shrink: 0;
-  }
-
-  .toggle-desc {
-    font-size: 10px;
-    color: var(--muted);
-    opacity: 0.6;
-    display: block;
-    margin-top: 1px;
-  }
-
-  .toggle-btn {
-    display: flex;
-    background: var(--surface2);
-    border: 1px solid var(--border2);
-    border-radius: 3px;
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-
-  .toggle-opt {
-    padding: 5px 10px;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
-    cursor: pointer;
-    color: var(--muted);
-    transition: background 0.15s, color 0.15s;
-    letter-spacing: 0.06em;
-    user-select: none;
-  }
-
-  .toggle-opt.active { background: var(--accent2); color: white; }
-
-  .toggle-btn--cs { overflow-x: auto; min-width: 0; flex-shrink: 1; }
-
-  input:disabled { opacity: 0.38; pointer-events: none; }
-
-  /* ── GAMUT CHIPS ── */
-
-
-
-  /* ── EXPORT PANEL ── */
-  .export-panel {
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--border);
-    grid-column: 1 / -1;
-  }
-
-  .export-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-
-  .btn {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    padding: 7px 14px;
-    border: 1px solid var(--border2);
-    background: var(--surface2);
-    color: var(--text);
-    cursor: pointer;
-    border-radius: 3px;
-    transition: all 0.15s;
-    text-transform: uppercase;
-  }
-
-  .btn:hover { border-color: var(--accent); color: var(--accent); }
-  .btn.primary { background: var(--accent2); border-color: var(--accent); color: white; }
-  .btn.primary:hover { background: var(--accent); }
-
-  #export-output {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--muted);
-    padding: 12px 14px;
-    width: 100%;
-    resize: vertical;
-    min-height: 80px;
-    outline: none;
-    border-radius: 3px;
-    line-height: 1.7;
-    display: none;
-  }
-
-  /* ── CURVE CANVAS ── */
-  #curve-canvas {
-    width: 100%;
-    height: 180px;
-    display: block;
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    cursor: default;
-    touch-action: none;
-  }
-
-  /* ── CURVE EDITOR PANEL ── */
-  .curve-panel {
-    grid-column: 1 / -1;
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  /* ── NODE CONTROL PANEL ── */
-  #node-panel {
-    grid-column: 1 / -1;
-  }
-  #node-controls-body {
-    padding: 12px 20px 18px;
-    border-bottom: 1px solid var(--border);
-  }
-  #node-controls-body[hidden] { display: none; }
-
-  .node-controls[hidden] { display: none; }
-
-  /* ── NODE TAB ROW ── */
-  #node-tab-row {
-    display: flex;
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  #node-tab-row::-webkit-scrollbar { display: none; }
-
-  .node-tab {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 9px 14px 7px;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    color: var(--muted);
-    font-family: 'IBM Plex Mono', monospace;
-    transition: color 0.15s, border-color 0.15s, background 0.15s;
-    white-space: nowrap;
-    flex-shrink: 0;
-    user-select: none;
-  }
-  .node-tab:hover { color: var(--text); background: var(--surface2); }
-  .node-tab.active {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
-    background: var(--surface2);
-  }
-  .node-tab-label {
-    font-size: 9px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    margin-bottom: 3px;
-  }
-  .node-tab-vals {
-    display: flex;
-    flex-direction: row;
-    gap: 6px;
-    font-size: 9px;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-  }
-  .node-tab.active .node-tab-vals { color: var(--accent); opacity: 0.7; }
-  @media (max-width: 600px) {
-    .node-tab-vals { flex-direction: column; gap: 1px; }
-  }
-
-  /* ── SCROLLBAR ── */
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
-
-  /* ══════════════════════════════════════════════
-     SYSTEM VIEW — CONTROL PANEL
-     ══════════════════════════════════════════════ */
-
-  #system-panel {
-    grid-column: 1 / -1;
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .sys-panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .sys-panel-header .panel-title { margin-bottom: 0; }
-
-  .sys-panel-desc {
-    font-size: 11px;
-    color: var(--muted);
-    flex: 1;
-    min-width: 160px;
-  }
-
-  /* Revealed section */
-  #system-inputs {
-    display: none;
-    margin-top: 18px;
-  }
-
-  #system-inputs.visible { display: block; }
-
-  .sys-count-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 18px;
-    flex-wrap: wrap;
-  }
-
-  .sys-count-row .slider-label { width: auto; flex-shrink: 0; }
-
-  /* Hue input card grid */
-  #hue-input-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-    gap: 8px;
-  }
-
-  .hue-input-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    transition: border-color 0.15s;
-  }
-
-  .hue-input-card:hover { border-color: var(--border2); }
-
-  .hue-card-top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .hue-card-swatch {
-    width: 24px;
-    height: 24px;
-    border-radius: 3px;
-    flex-shrink: 0;
-    border: 1px solid rgba(255,255,255,0.07);
-    transition: background 0.2s;
-  }
-
-  .hue-card-idx {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 9px;
-    color: var(--muted);
-    letter-spacing: 0.1em;
-  }
-
-  .hue-name-input {
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--border);
-    color: var(--muted);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 11px;
-    padding: 2px 4px;
-    outline: none;
-    width: 100%;
-    transition: border-color 0.15s, color 0.15s;
-  }
-
-  .hue-name-input:focus { border-color: var(--accent); color: var(--text); }
-  .hue-name-input::placeholder { color: var(--muted); opacity: 0.45; }
-
-  .hue-card-inputs {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .hue-angle-label {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 9px;
-    color: var(--muted);
-    flex-shrink: 0;
-    letter-spacing: 0.06em;
-  }
-
-  .hue-number-input {
-    background: var(--bg);
-    border: 1px solid var(--border2);
-    color: var(--text);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 12px;
-    padding: 4px 6px;
-    border-radius: 3px;
-    outline: none;
-    width: 58px;
-    transition: border-color 0.15s;
-    appearance: textfield;
-    -moz-appearance: textfield;
-  }
-
-  .hue-number-input::-webkit-inner-spin-button,
-  .hue-number-input::-webkit-outer-spin-button { -webkit-appearance: none; }
-  .hue-number-input:focus { border-color: var(--accent); }
-
-  /* Mini hue slider inside each card */
-  .hue-slider-mini {
-    width: 100% !important;
-    flex: none !important;
-    height: 6px !important;
-    border-radius: 3px !important;
-    background: linear-gradient(to right,
-      oklch(0.65 0.18 0),  oklch(0.65 0.18 60),  oklch(0.65 0.18 120),
-      oklch(0.65 0.18 180), oklch(0.65 0.18 240), oklch(0.65 0.18 300),
-      oklch(0.65 0.18 360)) !important;
-    cursor: pointer;
-    display: block;
-  }
-
-  /* ══════════════════════════════════════════════
-     SYSTEM VIEW — VISUALIZATION
-     ══════════════════════════════════════════════ */
-
-  #system-view {
-    display: none;
-    border-bottom: 1px solid var(--border);
-    overflow-x: auto;
-    background: var(--bg);
-  }
-
-  #system-view.visible { display: block; }
-
-  /* Sticky column header */
-  .sys-header-row {
-    display: flex;
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: var(--bg);
-    min-width: fit-content;
-  }
-
-  .sys-row-label {
-    width: 124px;
-    min-width: 124px;
-    padding: 7px 12px;
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-  }
-
-  .sys-label-name {
-    font-size: 11px;
-    color: var(--text);
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .sys-label-hue {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 9px;
-    color: var(--muted);
-    letter-spacing: 0.08em;
-  }
-
-  .sys-header-steps {
-    display: flex;
-    flex: 1;
-  }
-
-  .sys-step-head {
-    flex: 1;
-    min-width: 28px;
-    text-align: center;
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 9px;
-    color: var(--muted);
-    letter-spacing: 0.04em;
-    padding: 7px 2px;
-    border-right: 1px solid var(--border);
-  }
-
-  .sys-step-head:last-child { border-right: none; }
-
-  /* Ramp rows */
-  .sys-ramp-row {
-    display: flex;
-    border-bottom: 1px solid var(--border);
-    min-height: 44px;
-    min-width: fit-content;
-    transition: background 0.1s;
-  }
-
-  .sys-ramp-row:last-child { border-bottom: none; }
-  .sys-ramp-row:hover { background: rgba(255,255,255,0.012); }
-
-  /* Primary accent */
-  .sys-ramp-row.is-primary .sys-row-label {
-    border-left: 2px solid var(--accent);
-  }
-
-  .sys-ramp-row.is-primary .sys-label-name {
-    color: var(--accent);
-  }
-
-  /* Swatch cells */
-  .sys-swatches {
-    display: flex;
-    flex: 1;
-  }
-
-  .sys-swatch {
-    flex: 1;
-    min-width: 28px;
-    cursor: pointer;
-    position: relative;
-    border-right: 1px solid rgba(0,0,0,0.12);
-    transition: flex 0.15s ease;
-  }
-
-  .sys-swatch:last-child { border-right: none; }
-
-  /* Hover tooltip */
-  .sys-swatch::after {
-    content: attr(data-hex);
-    position: absolute;
-    bottom: calc(100% + 4px);
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--surface2);
-    border: 1px solid var(--border2);
-    color: var(--text);
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 9px;
-    padding: 3px 7px;
-    border-radius: 3px;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s;
-    z-index: 20;
-    letter-spacing: 0.04em;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-  }
-
-  .sys-swatch:hover::after { opacity: 1; }
-
-
+/* Neutral surround, no brand hue: the only colour on the page is the user's. --acc is set from the ramp. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1e1e1e);--ink:light-dark(#141414,#f4f4f4);--mute:light-dark(#575757,#b8b8b8);--line:light-dark(#d2d2d2,#474747);--well:light-dark(#efefef,#2b2b2b);--acc:var(--ink);--on:var(--bg)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-sur=light]{color-scheme:light}:root[data-sur=dark]{color-scheme:dark}
+:root[data-sur=grey]{color-scheme:light;--bg:#8e8e8e;--ink:#000;--mute:#161616;--line:#6c6c6c;--well:#a2a2a2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Excon,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:24px;font-weight:700;line-height:1.15;}h3{font-size:17px;font-weight:700}
+.wrap{max-width:1240px;margin:auto;padding-inline:16px}.mute{color:var(--mute)}.sm{font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:none;border-radius:3px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+input[type=text],input[type=number],select{height:44px;border:1px solid var(--line);border-radius:3px;background:var(--bg);padding:0 10px;width:100%}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.seg{display:grid;gap:6px}.seg>b{font-weight:400;font-size:15px}.seg>div{display:flex;background:var(--well);border-radius:3px;padding:2px}
+.seg label{flex:1 1 auto;position:relative;text-align:center;cursor:pointer}.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 4px;font-size:13px;border-radius:2px;white-space:nowrap}.seg small{font-size:13px;font-weight:400;opacity:.8}
+.seg :checked+span{background:var(--ink);color:var(--bg);font-weight:700}.seg :focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}.seg :disabled+span{opacity:.4}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:8px}
+h1{font-size:22px;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
+header button,header input[type=text],header select{height:36px;min-height:36px;font-size:14px}header button{padding:0 10px}
+#name{width:130px}#sur{width:96px;padding:0 6px}.hexin{display:flex;gap:4px}#hex{width:100px}.hexin input[type=color]{width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:3px;background:none}
+@media(max-width:760px){h1{order:-2}#copyTop{order:-1}#name{flex:1 1 110px}.hexin{flex:2 1 200px}#hex{flex:1}.hist{flex:1 1 100%;display:flex;gap:8px}.hist>*{flex:1}#sur{width:auto}header button,header input[type=text],header select,.hexin input[type=color]{height:40px;min-height:40px}}
+@media(min-width:761px){.hist{display:contents}}
 </style>
-</head>
-<body>
+<header><div class="wrap">
+  <h1>okLCh Ramp Studio</h1>
+  <input type="text" id="name" aria-label="Ramp name" maxlength="30" autocomplete="off" spellcheck="false">
+  <div class="hexin" role="group" aria-label="Match a brand color"><input type="color" id="pick" aria-label="Pick a brand color"><input type="text" id="hex" aria-label="Brand hex" placeholder="Brand hex" autocomplete="off" spellcheck="false"><button id="match">Match</button></div>
+  <div class="hist"><select id="sur" aria-label="Surround behind the colors"><option value="auto">Auto</option><option value="light">On white</option><option value="grey">On gray</option><option value="dark">On dark</option></select>
+  <button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Reset</button></div>
+  <button class="main" id="copyTop">Copy tokens</button>
+</div></header>
 
-<header>
-  <div class="logo">okLCh <span>&#9656;</span> Ramp Studio</div>
-  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-    <div class="toggle-btn" title="Preview background">
-      <div class="toggle-opt active" id="bg-opt-dark" onclick="setBgMode('dark')">DARK</div>
-      <div class="toggle-opt" id="bg-opt-light" onclick="setBgMode('light')">LIGHT</div>
-    </div>
-    <div class="toggle-btn" title="Contrast display">
-      <div class="toggle-opt active" id="opt-contrast-off"  onclick="setContrastMode('off')">OFF</div>
-      <div class="toggle-opt"        id="opt-contrast-wcag" onclick="setContrastMode('wcag')">WCAG</div>
-      <div class="toggle-opt"        id="opt-contrast-apca" onclick="setContrastMode('apca')">APCA</div>
-    </div>
-    <input type="text" class="ramp-name-input" id="rampName" placeholder="ramp-name" value="brand">
+<style>
+/* Everything that shapes the curve fits in one view with the curve. The chart takes the height the controls leave, and stays pinned when they scroll. */
+#stage{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:2px}
+#chart{position:relative;height:clamp(200px,calc(100dvh - 432px),460px)}
+#chart canvas,#chart svg{position:absolute;inset:0;width:100%;height:100%;display:block}#chart svg{overflow:visible;touch-action:pan-y}
+#chart text{font-size:13px;fill:var(--mute)}
+.h{cursor:grab;touch-action:none;outline:none}.h.on{cursor:grabbing}.h .hit{fill:transparent}.h .dot{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}
+.h.sel .dot{fill:var(--ink)}.h:focus-visible .hit{stroke:var(--ink);stroke-width:2.5}.h text{fill:var(--ink)!important;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.h.off{pointer-events:none;opacity:.45}
+#ramp{display:flex;height:58px}
+#ramp button{flex:1;border:0;border-radius:0;padding:0 2px;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;position:relative;font-size:13px;line-height:1.2;}
+#ramp b{font-size:15px;font-weight:700}#ramp button[aria-pressed=true]::after{content:"";position:absolute;inset:3px;border:2px solid currentColor;border-radius:2px}
+#ramp button:focus-visible{outline-offset:-5px;outline-color:currentColor}
+#read{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line)}
+#read button{min-height:30px;padding:0 10px;font-size:13px}#read strong{font-size:18px}#gam{margin-left:auto;font-size:13px;text-align:right}
+#rail{display:grid;grid-template-columns:1.34fr 1fr 1fr;gap:0 28px;padding:10px 0 20px;--rh:30px}
+#rail section{display:grid;gap:4px;align-content:start}.ch{display:flex;gap:10px;align-items:baseline;min-height:22px}.ch h2{font-size:15px}.ch p{font-size:13px;color:var(--mute);line-height:1.2}
+.row,#rail .seg{display:grid;grid-template-columns:88px minmax(0,1fr) 54px;gap:0 10px;align-items:center;min-height:var(--rh)}#rail .seg{grid-template-columns:88px minmax(0,1fr)}
+.row label,#rail .seg>b{font-size:13px;line-height:1.15}.row input[type=number]{height:26px;font-size:13px;text-align:right;padding:0 6px;-moz-appearance:textfield}
+#rail .seg span{min-height:calc(var(--rh) - 6px)}.row input::-webkit-inner-spin-button,#hf input::-webkit-inner-spin-button{-webkit-appearance:none}
+.row input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:var(--rh);margin:0;background:none;cursor:pointer;--t:var(--well)}.row input[type=range]{order:1}.row input[type=number]{order:2}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:2px;background:var(--t);box-shadow:inset 0 0 0 1px var(--line)}
+input[type=range]::-moz-range-track{height:10px;border-radius:2px;background:var(--t)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:22px;margin-top:-6px;border-radius:3px;background:var(--bg);border:3px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:6px;height:16px;border-radius:3px;background:var(--bg);border:3px solid var(--ink)}
+input:disabled{opacity:.4}
+#pre,#hf{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:var(--rh);align-items:center}#pre button{padding:0 2px;font-size:13px;min-height:calc(var(--rh) - 4px)}
+#hf{grid-template-columns:88px auto 1fr auto 1fr;gap:8px;font-size:13px}#hf input{height:26px;font-size:13px;padding:0 6px;-moz-appearance:textfield}.fld{display:grid;gap:6px;font-size:15px}
+@media(max-width:1100px){#rail{grid-template-columns:1fr 1fr;gap:14px 24px}#rail section:first-child{grid-row:span 2}#cs .seg>div{display:grid;grid-template-columns:repeat(3,1fr)}#chart{height:clamp(190px,34dvh,360px)}#gam{flex:1 1 100%;margin:0;text-align:left}}
+@media(max-width:700px){#rail{grid-template-columns:minmax(0,1fr);--rh:38px;gap:16px}#rail section:first-child{grid-row:auto}#chart{height:clamp(180px,27dvh,250px)}#ramp{margin-inline:-16px;height:38px}#ramp b{font-size:13px}#read button{min-height:36px}#cpO,#rdO{display:none}#cpH{margin-left:auto}.row input[type=number],#hf input{height:34px;font-size:16px}#gam{line-height:1.3}#stage{margin-inline:-16px;padding-inline:16px}}
+@media(max-height:480px){#stage{position:static}}
+</style>
+<main class="wrap">
+<div id="work">
+  <div id="stage">
+    <div id="chart"><canvas id="cv" aria-hidden="true"></canvas><svg id="sv" role="group" aria-label="Chroma curve. Five handles, moved by dragging or with the arrow keys."><g id="grid"></g><path id="c1" fill="none" stroke="var(--bg)" stroke-width="5.5"/><path id="c2" fill="none" stroke="var(--ink)" stroke-width="2.25"/><g id="stops"></g><g id="hs"></g></svg></div>
+    <div id="ramp" role="group" aria-label="Ramp stops. Select one to copy its hex."></div>
+    <div id="read"><strong id="rdN"></strong><b id="rdH"></b><span id="rdO" class="mute"></span><button id="cpH">Copy hex</button><button id="cpO">Copy oklch</button><p id="gam" role="status"></p></div>
   </div>
-</header>
-
-<div id="ramp-display">
-  <div id="swatch-row"></div>
+  <div id="rail">
+    <section><div class="ch"><h2>Color</h2><p id="csN"></p></div><div id="cs"></div><div id="il"></div><div id="r1"></div></section>
+    <section><div class="ch"><h2>Stops</h2><p id="spN"></p></div><div id="r3"></div><div id="sp"></div><div id="nm"></div></section>
+    <section><div class="ch"><h2>Curve</h2><p>Drag the handles, or start here</p></div><div id="pre" role="group" aria-label="Curve presets"></div><div id="hsel"></div><div id="hf"></div><div id="r2"></div><div id="sm"></div></section>
+  </div>
 </div>
 
-<div id="controls">
+<style>
+.band{border-top:1px solid var(--line);padding:28px 0 32px}.hd{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:18px}.hd>div:first-child{flex:1 1 320px}.hd p{max-width:62ch;margin-top:4px}
+.fr{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr) 44px;gap:8px 14px;align-items:center;margin-bottom:20px}
+.fr .st{display:flex;height:48px;grid-column:1/-1;order:4}.fr .st button{flex:1;border:0;border-radius:0;padding:0;min-height:0}.fr .st button:focus-visible{outline-offset:-4px}
+.fr .hu{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:10px;align-items:center}.fr .hu input[type=number]{padding:0 6px;text-align:right}
+.fr .hu input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none}
+@media(max-width:940px){.fr{grid-template-columns:minmax(0,1fr) 44px;margin-bottom:22px}.fr .hu{grid-column:1/-1;order:3}.fr .st{margin-inline:-16px}}
+</style>
+<section class="band" id="famS"><div class="hd"><div><h2>Family</h2><p class="mute">Every hue follows the curve above, and every row is included in the tokens you copy.</p></div><button id="addH">Add hue</button><button id="addN">Add neutral</button></div><div id="fam"></div></section>
 
-  <!-- Chroma Curve — interactive drag editor -->
-  <div class="curve-panel">
-    <canvas id="curve-canvas"></canvas>
-  </div>
+<style>
+#ct{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:16px 8px;margin-top:18px}#ct .a{height:72px;display:grid;place-items:center;font-size:32px;font-weight:700;box-shadow:inset 0 0 0 1px var(--line)}
+#ct .b{display:flex;justify-content:space-between;padding-top:6px;font-weight:700;font-size:15px}#ct .c{font-size:14px}#ct .fail{color:var(--mute)}#ct .fail .b{font-weight:400}
+#find{font-size:20px;line-height:1.3;max-width:60ch;font-weight:500}.hd>.ctl{flex:0 1 390px}.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.ctl>*{flex:1 1 150px}
+@media(max-width:940px){#ct{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}
+@media(max-width:600px){.hd>.ctl{flex:1 1 100%}.ctl>*{flex:1 1 140px}}
+</style>
+<section class="band" id="conS"><div class="hd"><div><h2>Contrast</h2></div><div class="ctl"><label class="fld" for="bg">Background<select id="bg"></select></label><div id="cm"></div></div></div><p id="find"></p><div id="ct"></div></section>
 
-  <!-- Node control panel — tab row always visible; controls body shown when a tab is selected -->
-  <div id="node-panel">
 
-    <div id="node-tab-row">
-      <div class="node-tab" data-node-tab="0" onclick="selectNodeTab(0)">
-        <span class="node-tab-label">Black</span>
-        <span class="node-tab-vals" id="tab-vals-0">L —</span>
-      </div>
-      <div class="node-tab" data-node-tab="1" onclick="selectNodeTab(1)">
-        <span class="node-tab-label">L-Knee</span>
-        <span class="node-tab-vals" id="tab-vals-1"><span id="tab-vals-1-l">L —</span><span id="tab-vals-1-c">C —</span></span>
-      </div>
-      <div class="node-tab" data-node-tab="2" onclick="selectNodeTab(2)">
-        <span class="node-tab-label">Peak</span>
-        <span class="node-tab-vals" id="tab-vals-2"><span id="tab-vals-2-l">L —</span><span id="tab-vals-2-c">C —</span></span>
-      </div>
-      <div class="node-tab" data-node-tab="3" onclick="selectNodeTab(3)">
-        <span class="node-tab-label">R-Knee</span>
-        <span class="node-tab-vals" id="tab-vals-3"><span id="tab-vals-3-l">L —</span><span id="tab-vals-3-c">C —</span></span>
-      </div>
-      <div class="node-tab" data-node-tab="4" onclick="selectNodeTab(4)">
-        <span class="node-tab-label">White</span>
-        <span class="node-tab-vals" id="tab-vals-4">L —</span>
-      </div>
-    </div>
-
-    <div id="node-controls-body" hidden>
-
-      <div class="node-controls" data-node="0" hidden>
-        <div class="slider-row">
-          <span class="slider-label">Black Point</span>
-          <input type="range" id="curveDarkSlider" min="0.01" max="0.35" step="0.005" value="0.12">
-          <input type="number" class="slider-val" id="curveDarkVal" min="0.01" max="0.35" step="0.005" value="0.12">
-        </div>
-        <div class="slider-row">
-          <span class="slider-label">Dark Step</span>
-          <input type="range" id="darkEndSlider" min="0.01" max="0.4" step="0.005" value="0.12">
-          <input type="number" class="slider-val" id="darkEndVal" min="0.01" max="0.4" step="0.005" value="0.12">
-        </div>
-      </div>
-
-      <div class="node-controls" data-node="1" hidden>
-        <div class="slider-row">
-          <span class="slider-label">L-Knee L</span>
-          <input type="range" id="lKneeLSlider" min="0.05" max="0.7" step="0.01" value="0.25">
-          <input type="number" class="slider-val" id="lKneeLVal" min="0.05" max="0.7" step="0.01" value="0.25">
-        </div>
-        <div class="slider-row">
-          <span class="slider-label">L-Knee C</span>
-          <input type="range" id="lKneeCSlider" min="0" max="0.38" step="0.005" value="0.12">
-          <input type="number" class="slider-val" id="lKneeCVal" min="0" max="0.38" step="0.005" value="0.12">
-        </div>
-      </div>
-
-      <div class="node-controls" data-node="2" hidden>
-        <div class="slider-row">
-          <span class="slider-label">Peak L</span>
-          <input type="range" id="peakLSlider" min="0.2" max="0.8" step="0.01" value="0.55">
-          <input type="number" class="slider-val" id="peakLVal" min="0.2" max="0.8" step="0.01" value="0.55">
-        </div>
-        <div class="slider-row">
-          <span class="slider-label">Peak C</span>
-          <input type="range" id="peakChromaSlider" min="0.05" max="0.38" step="0.005" value="0.18">
-          <input type="number" class="slider-val" id="peakChromaVal" min="0.05" max="0.38" step="0.005" value="0.18">
-        </div>
-        <div class="slider-row">
-          <span class="slider-label">Peak Q</span>
-          <input type="range" id="peakQSlider" min="0.5" max="4" step="0.05" value="1">
-          <input type="number" class="slider-val" id="peakQVal" min="0.5" max="4" step="0.05" value="1">
-        </div>
-      </div>
-
-      <div class="node-controls" data-node="3" hidden>
-        <div class="slider-row">
-          <span class="slider-label">R-Knee L</span>
-          <input type="range" id="rKneeLSlider" min="0.3" max="0.98" step="0.01" value="0.80">
-          <input type="number" class="slider-val" id="rKneeLVal" min="0.3" max="0.98" step="0.01" value="0.80">
-        </div>
-        <div class="slider-row">
-          <span class="slider-label">R-Knee C</span>
-          <input type="range" id="rKneeCSlider" min="0" max="0.38" step="0.005" value="0.12">
-          <input type="number" class="slider-val" id="rKneeCVal" min="0" max="0.38" step="0.005" value="0.12">
-        </div>
-      </div>
-
-      <div class="node-controls" data-node="4" hidden>
-        <div class="slider-row">
-          <span class="slider-label">White Point</span>
-          <input type="range" id="curveLightSlider" min="0.75" max="0.99" step="0.005" value="0.97">
-          <input type="number" class="slider-val" id="curveLightVal" min="0.75" max="0.99" step="0.005" value="0.97">
-        </div>
-        <div class="slider-row">
-          <span class="slider-label">Light Step</span>
-          <input type="range" id="lightEndSlider" min="0.75" max="0.99" step="0.005" value="0.97">
-          <input type="number" class="slider-val" id="lightEndVal" min="0.75" max="0.99" step="0.005" value="0.97">
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- Hue & Chroma -->
-  <div class="control-panel">
-    <div class="panel-title">// Hue & Chroma</div>
-
-    <div class="slider-row">
-      <span class="slider-label">Hue</span>
-      <input type="range" id="hueSlider" min="0" max="360" step="1" value="265">
-      <input type="number" class="slider-val" id="hueVal" min="0" max="360" step="1" value="265">
-    </div>
-
-    <div class="slider-row">
-      <span class="slider-label">Saturation</span>
-      <input type="range" id="satSlider" min="0" max="2" step="0.01" value="1">
-      <input type="number" class="slider-val" id="satVal" min="0" max="2" step="0.01" value="1">
-    </div>
-
-    <div class="slider-row">
-      <span class="slider-label">Hue shift</span>
-      <input type="range" id="hueShiftSlider" min="-30" max="30" step="0.5" value="0">
-      <input type="number" class="slider-val" id="hueShiftVal" min="-30" max="30" step="0.5" value="0">
-    </div>
-
-    <div class="toggle-row" style="margin-top:10px;">
-      <div>
-        <span class="toggle-label">Smoothing</span>
-      </div>
-      <div class="toggle-btn">
-        <div class="toggle-opt" id="opt-smooth-yes" onclick="setSmooth(true)">YES</div>
-        <div class="toggle-opt active" id="opt-smooth-no" onclick="setSmooth(false)">NO</div>
-      </div>
-    </div>
-
-    <div class="toggle-row" style="margin-top:10px;">
-      <div>
-        <span class="toggle-label">Color space</span>
-      </div>
-      <div class="toggle-btn toggle-btn--cs">
-        <div class="toggle-opt active" id="opt-cs-oklch"  onclick="setColorSpace('oklch')">okLCh</div>
-        <div class="toggle-opt"        id="opt-cs-srlch"  onclick="setColorSpace('srlch')">srLCh</div>
-        <div class="toggle-opt"        id="opt-cs-cielch"   onclick="setColorSpace('cielch')">LCh</div>
-        <div class="toggle-opt"        id="opt-cs-cielchuv" onclick="setColorSpace('cielchuv')">LChuv</div>
-        <div class="toggle-opt"        id="opt-cs-jzczhz"   onclick="setColorSpace('jzczhz')">JzCzHz</div>
-        <div class="toggle-opt"        id="opt-cs-munsell"  onclick="setColorSpace('munsell')">Munsell</div>
-      </div>
-    </div>
-
-    <div class="toggle-row" style="margin-top:10px;">
-      <div>
-        <span class="toggle-label">Illuminant</span>
-      </div>
-      <div class="toggle-btn">
-        <div class="toggle-opt"        id="opt-il-d50" onclick="setIlluminant('d50')">D50</div>
-        <div class="toggle-opt active" id="opt-il-d65" onclick="setIlluminant('d65')">Standard D65</div>
-        <div class="toggle-opt"        id="opt-il-d75" onclick="setIlluminant('d75')">D75</div>
-      </div>
-    </div>
-
-    <div class="slider-row" style="margin-top:10px;">
-      <span class="slider-label">Compression</span>
-      <input type="range" id="chromaCompSlider" min="0" max="100" step="1" value="100">
-      <span class="slider-val" id="chromaCompLabel">100%</span>
-    </div>
-
-  </div>
-
-  <!-- Lightness Range & Steps -->
-  <div class="control-panel">
-    <div class="panel-title">// Lightness Range & Steps</div>
-
-    <div class="slider-row">
-      <span class="slider-label">Steps</span>
-      <input type="range" id="stepsSlider" min="3" max="21" step="2" value="11">
-      <input type="number" class="slider-val" id="stepsVal" min="3" max="21" step="2" value="11">
-    </div>
-
-    <div class="toggle-row" style="margin-top:10px;">
-      <div>
-        <span class="toggle-label">L spacing</span>
-      </div>
-      <div class="toggle-btn">
-        <div class="toggle-opt active" id="opt-lsp-linear"   onclick="setLSpacing('linear')">LINEAR</div>
-        <div class="toggle-opt"        id="opt-lsp-para"     onclick="setLSpacing('parabolic')">PARA</div>
-        <div class="toggle-opt"        id="opt-lsp-adjusted" onclick="setLSpacing('adjusted')">ADJ</div>
-        <div class="toggle-opt"        id="opt-lsp-arc"      onclick="setLSpacing('arc')">ARC</div>
-        <div class="toggle-opt"        id="opt-lsp-prism"    onclick="setLSpacing('prismcolor')">PRISM</div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Export -->
-  <div class="export-panel">
-    <div class="panel-title">// Export</div>
-    <div class="export-actions">
-      <button class="btn primary" onclick="exportCSS()">CSS vars</button>
-      <button class="btn" onclick="exportJSON()">JSON</button>
-      <button class="btn" onclick="exportSCSS()">SCSS map</button>
-      <button class="btn" onclick="exportTailwind()">Tailwind</button>
-      <button class="btn" onclick="copyAll()">Copy all hex</button>
-    </div>
-    <textarea id="export-output" readonly onclick="this.select()"></textarea>
-  </div>
-
-  <!-- System View Controls -->
-  <div id="system-panel">
-    <div class="sys-panel-header">
-      <span class="panel-title" style="margin-bottom:0;">// Color System View</span>
-      <span class="sys-panel-desc">Visualize primary ramp against additional hues sharing the same curve</span>
-      <div class="toggle-btn">
-        <div class="toggle-opt active" id="sys-opt-off" onclick="setSystemView(false)">OFF</div>
-        <div class="toggle-opt" id="sys-opt-on"  onclick="setSystemView(true)">ON</div>
-      </div>
-    </div>
-
-    <div id="system-inputs">
-      <div class="sys-count-row">
-        <span class="slider-label" style="width:auto;">Additional hues</span>
-        <input type="range" id="sysCountSlider" min="1" max="11" step="1" value="3">
-        <span class="slider-val" id="sysCountVal">3</span>
-      </div>
-      <div id="hue-input-grid"></div>
-    </div>
-  </div>
-
-</div><!-- /#controls -->
-
-<!-- System View Visualization — rendered outside the controls grid -->
-<div id="system-view">
-  <div id="sys-header-row" class="sys-header-row"></div>
-  <div id="sys-ramps"></div>
-</div>
-
-<div class="copy-toast" id="toast"></div>
+<style>
+#ex{display:grid;grid-template-columns:328px minmax(0,1fr);gap:24px 40px}#ex .o{display:grid;gap:14px;align-content:start}
+pre{margin:0;background:var(--well);padding:16px;height:340px;overflow:auto;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;border-radius:3px;white-space:pre}
+@media(max-width:940px){#ex{grid-template-columns:minmax(0,1fr)}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:3px;font-weight:700;transition:transform .18s;z-index:20;white-space:nowrap;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
+</style>
+<section class="band"><div class="hd"><div><h2>Tokens</h2><p class="mute" id="exN"></p></div></div>
+<div id="ex"><div class="o"><label class="fld" for="fmt">Format<select id="fmt"><option value="css">CSS variables</option><option value="tw4">Tailwind 4 theme</option><option value="tw3">Tailwind 3 config</option><option value="scss">SCSS maps</option><option value="json">JSON</option><option value="hex">Plain list</option></select></label><div id="scope"></div><div id="val"></div><button class="main" id="copyB">Copy tokens</button></div><pre id="out" tabindex="0" aria-label="Token output"></pre></div></section>
+</main>
+<div id="toast" role="status"></div>
 
 <script>
+/* Color engine: conversions, gamut mapping, contrast, spline and ramp generation. */
 /* ════════════════════════════════════
    COLOR MATH
    ════════════════════════════════════ */
@@ -1466,128 +562,6 @@ function chromaCurve(L, peakC, peakL, satMult, lKneeL, lKneeC, rKneeL, rKneeC, d
   return satMult * Math.max(0, buildMonotoneCubicSpline(xs, ys)(L));
 }
 
-function midtoneHex(hue, p) {
-  const C = chromaCurve(p.peakL, p.peakChroma, p.peakL, p.sat, p.lKneeL, p.lKneeC, p.rKneeL, p.rKneeC, p.curveDark, p.curveLight, p.peakQ);
-  return colorToHex(p.peakL, C, hue, p.compPct, p.colorSpace || state.colorSpace, p.illuminant || state.illuminant).hex;
-}
-
-/* ════════════════════════════════════
-   STATE
-   ════════════════════════════════════ */
-
-const state = {
-  chromaComp: 100,
-  lSpacing: 'linear',
-  colorSpace: 'oklch',
-  illuminant: 'd65',
-  contrastMode: 'off',
-  smooth: false,
-  systemEnabled: false,
-  systemHues: []   // [{hue:number, name:string}]
-};
-
-// Distributed offsets used when auto-filling new hue slots
-const HUE_OFFSETS = [120, 240, 60, 180, 300, 30, 150, 270, 90, 210, 330];
-
-/* ════════════════════════════════════
-   CURVE EDITOR STATE
-   ════════════════════════════════════ */
-
-const curveEditor = {
-  dragNodeIdx:    null,  // 0–4 while dragging, null otherwise
-  hoverNodeIdx:   null,  // 0–4 while hovering, null otherwise
-  selectedNodeIdx: null, // 0–4 when a node is selected (clicked), null otherwise
-  HIT_RADIUS: 18,        // CSS-pixel radius for hit detection
-};
-
-function getParams() {
-  const isPrism = state.lSpacing === 'prismcolor';
-  return {
-    hue:        +document.getElementById('hueSlider').value,
-    sat:        +document.getElementById('satSlider').value,
-    peakChroma: +document.getElementById('peakChromaSlider').value,
-    peakL:      +document.getElementById('peakLSlider').value,
-    lKneeL:     +document.getElementById('lKneeLSlider').value,
-    lKneeC:     +document.getElementById('lKneeCSlider').value,
-    rKneeL:     +document.getElementById('rKneeLSlider').value,
-    rKneeC:     +document.getElementById('rKneeCSlider').value,
-    curveLight: isPrism ? 1.0 : +document.getElementById('curveLightSlider').value,
-    curveDark:  isPrism ? 0.0 : +document.getElementById('curveDarkSlider').value,
-    peakQ:      +document.getElementById('peakQSlider').value,
-    rampLight:  isPrism ? 1.0 : +document.getElementById('lightEndSlider').value,
-    rampDark:   isPrism ? 0.0 : +document.getElementById('darkEndSlider').value,
-    steps:      isPrism ? 21  : +document.getElementById('stepsSlider').value,
-    hueShift:   +document.getElementById('hueShiftSlider').value,
-    smooth:     state.smooth,
-    compPct:    state.chromaComp,
-    lSpacing:   state.lSpacing,
-    colorSpace: state.colorSpace,
-    illuminant: state.illuminant
-  };
-}
-
-/* ════════════════════════════════════
-   L SPACING
-   ════════════════════════════════════ */
-
-// Saved values for controls locked while PrismColor spacing is active.
-let prismSnapshot = null;
-
-function setLSpacing(mode) {
-  const lockIds = ['stepsSlider', 'stepsVal',
-                   'lightEndSlider', 'lightEndVal',
-                   'darkEndSlider', 'darkEndVal',
-                   'curveLightSlider', 'curveLightVal',
-                   'curveDarkSlider', 'curveDarkVal'];
-  const prism = mode === 'prismcolor';
-  const wasPrism = state.lSpacing === 'prismcolor';
-
-  if (prism && !wasPrism) {
-    // Snapshot current values before locking
-    prismSnapshot = {};
-    for (const id of lockIds) prismSnapshot[id] = document.getElementById(id).value;
-  }
-
-  state.lSpacing = mode;
-  document.getElementById('opt-lsp-linear').classList.toggle('active',   mode === 'linear');
-  document.getElementById('opt-lsp-para').classList.toggle('active',     mode === 'parabolic');
-  document.getElementById('opt-lsp-adjusted').classList.toggle('active', mode === 'adjusted');
-  document.getElementById('opt-lsp-arc').classList.toggle('active',      mode === 'arc');
-  document.getElementById('opt-lsp-prism').classList.toggle('active',    mode === 'prismcolor');
-
-  if (prism) {
-    const prismVals = { stepsSlider: 21, stepsVal: 21,
-                        lightEndSlider: 1.0, lightEndVal: 1.0,
-                        darkEndSlider: 0.0, darkEndVal: 0.0,
-                        curveLightSlider: 1.0, curveLightVal: 1.0,
-                        curveDarkSlider: 0.0, curveDarkVal: 0.0 };
-    for (const id of lockIds) {
-      const el = document.getElementById(id);
-      el.value = prismVals[id];
-      el.disabled = true;
-    }
-  } else {
-    // Restore snapshot if returning from prism, otherwise just re-enable
-    for (const id of lockIds) {
-      const el = document.getElementById(id);
-      el.disabled = false;
-      if (wasPrism && prismSnapshot) el.value = prismSnapshot[id];
-    }
-    if (wasPrism) prismSnapshot = null;
-  }
-  render();
-}
-
-function setContrastMode(mode) {
-  state.contrastMode = mode;
-  document.getElementById('opt-contrast-off').classList.toggle('active',  mode === 'off');
-  document.getElementById('opt-contrast-wcag').classList.toggle('active', mode === 'wcag');
-  document.getElementById('opt-contrast-apca').classList.toggle('active', mode === 'apca');
-  document.body.classList.toggle('wcag-mode', mode === 'wcag');
-  document.body.classList.toggle('apca-mode', mode === 'apca');
-  render();
-}
-
 // PrismColor fixed 21-stop L* scale.  weight = (100 − L*) × 10;
 // weight 500 nudged to L*=49.75 for WCAG 4.5:1 against white.
 const PRISM_KEYS = [25, 50, 75, 100, 150, 200, 250, 300, 350, 400, 450,
@@ -1734,898 +708,164 @@ function generateRamp(p, overrideHue) {
   return swatches;
 }
 
-/* ════════════════════════════════════
-   PRIMARY RENDER
-   ════════════════════════════════════ */
-
-function enforceStepConstraints() {
-  const darkPoint  = +document.getElementById('curveDarkSlider').value;
-  const lightPoint = +document.getElementById('curveLightSlider').value;
-
-  const darkStepEl  = document.getElementById('darkEndSlider');
-  const darkStepVal = document.getElementById('darkEndVal');
-  const lightStepEl  = document.getElementById('lightEndSlider');
-  const lightStepVal = document.getElementById('lightEndVal');
-
-  if (+darkStepEl.value < darkPoint) {
-    darkStepEl.value  = darkPoint;
-    darkStepVal.value = darkPoint;
-  }
-  if (+lightStepEl.value > lightPoint) {
-    lightStepEl.value  = lightPoint;
-    lightStepVal.value = lightPoint;
-  }
-}
-
-function render() {
-  enforceStepConstraints();
-  const p = getParams();
-  const swatches = generateRamp(p);
-
-  // Slider labels (inputs — only update if not focused to avoid fighting user input)
-  function syncVal(id, val) {
-    const el = document.getElementById(id);
-    if (document.activeElement !== el) el.value = val;
-  }
-  syncVal('hueVal',        p.hue);
-  syncVal('satVal',        p.sat.toFixed(2));
-  syncVal('peakChromaVal', p.peakChroma.toFixed(3));
-  syncVal('peakLVal',      p.peakL.toFixed(2));
-  syncVal('peakQVal',      p.peakQ.toFixed(2));
-  syncVal('lKneeLVal',     p.lKneeL.toFixed(2));
-  syncVal('lKneeCVal',     p.lKneeC.toFixed(3));
-  syncVal('rKneeLVal',     p.rKneeL.toFixed(2));
-  syncVal('rKneeCVal',     p.rKneeC.toFixed(3));
-  syncVal('curveDarkVal',  p.curveDark.toFixed(3));
-  syncVal('curveLightVal', p.curveLight.toFixed(3));
-  syncVal('lightEndVal',   p.rampLight.toFixed(3));
-  syncVal('darkEndVal',    p.rampDark.toFixed(3));
-  syncVal('stepsVal',      p.steps);
-  syncVal('hueShiftVal',   p.hueShift.toFixed(1));
-  document.getElementById('chromaCompSlider').value = state.chromaComp;
-  document.getElementById('chromaCompLabel').textContent = state.chromaComp + '%';
-
-  // Hero swatch row (dark → light, left → right to match curve canvas)
-  const row = document.getElementById('swatch-row');
-  row.innerHTML = '';
-  [...swatches].reverse().forEach(s => {
-    const el = document.createElement('div');
-    el.className = 'swatch';
-    el.style.background = s.hex;
-    const lum      = wcagLuminance(s.hex);
-    const cWhite   = 1.05 / (lum + 0.05);
-    const cBlack   = (lum + 0.05) / 0.05;
-    const useWhite = cWhite >= cBlack;
-    const ratio    = useWhite ? cWhite : cBlack;
-    const wcagLevel = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : '—';
-    let contrastLabel = wcagLevel;
-    let contrastValue = ratio.toFixed(1) + ':1';
-    if (state.contrastMode === 'apca') {
-      const lcW = Math.abs(apcaContrast('#ffffff', s.hex));
-      const lcB = Math.abs(apcaContrast('#000000', s.hex));
-      const lc = Math.max(lcW, lcB);
-      contrastLabel = lc >= 75 ? '75' : lc >= 60 ? '60' : lc >= 45 ? '45' : '—';
-      contrastValue = lc.toFixed(1);
-    }
-    const contrastActive = state.contrastMode !== 'off';
-    const fg       = contrastActive
-      ? (useWhite ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.55)')
-      : (s.L > 0.55 ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.7)');
-    const fgStrong = contrastActive
-      ? (useWhite ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.75)')
-      : (s.L > 0.55 ? 'rgba(0,0,0,0.75)' : 'rgba(255,255,255,0.9)');
-    el.innerHTML = `
-      <span class="swatch-step-num" style="color:${fg}">${s.step}</span>
-      <span class="swatch-wcag" style="color:${fgStrong}">${contrastLabel}<span class="wcag-ratio"><br>${contrastValue}</span></span>
-      <span class="swatch-label" style="color:${fgStrong}">${s.hex}</span>
-    `;
-    el.onclick = () => copyText(s.hex);
-    row.appendChild(el);
-  });
-
-  drawCurve(p);
-
-  // Refresh export output if open
-  const out = document.getElementById('export-output');
-  if (out.style.display !== 'none' && out.dataset.mode) {
-    exportMode(out.dataset.mode, swatches, p, true);
-  }
-
-  // Refresh hue card dot previews
-  updateHueCardSwatches(p);
-
-  // System view
-  if (state.systemEnabled) renderSystemView(p, swatches);
-
-  window._swatches = swatches;
-  window._params = p;
-  updateNodeTabValues();
-}
-
-/* ════════════════════════════════════
-   CURVE CANVAS
-   ════════════════════════════════════ */
-
-// Cache for the expensive curve background (fill + stroke + gamut ceiling).
-// Keyed by curve/hue params; lSpacing and steps are intentionally excluded
-// because they only affect the foreground step diamonds.
-const _curveCache = { key: null, canvas: null };
-
-function drawCurve(p) {
-  const canvas = document.getElementById('curve-canvas');
-  const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  const W = canvas.offsetWidth, H = canvas.offsetHeight;
-  const needW = Math.round(W * dpr), needH = Math.round(H * dpr);
-
-  // Only resize (and clear) when dimensions actually change.
-  if (canvas.width !== needW || canvas.height !== needH) {
-    canvas.width = needW;
-    canvas.height = needH;
-    _curveCache.key = null; // invalidate on resize
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  const maxC = 0.38;
-  const effL = Math.max(p.curveDark + 0.01, p.peakL - (p.peakL - p.lKneeL) / p.peakQ);
-  const effR = Math.min(p.curveLight - 0.01, p.peakL + (p.rKneeL - p.peakL) / p.peakQ);
-  const xs = [p.curveDark, Math.min(effL, p.peakL - 0.001), p.peakL, Math.max(effR, p.peakL + 0.001), p.curveLight];
-  const ys = [0, Math.max(0, p.lKneeC), p.peakChroma, Math.max(0, p.rKneeC), 0];
-  const spline = buildMonotoneCubicSpline(xs, ys);
-
-  // Background cache key — excludes lSpacing, steps, and interaction state.
-  const bgKey = `${needW}x${needH}|${p.hue}|${p.hueShift}|${p.rampLight}|${p.rampDark}|${p.peakL}|${p.peakChroma}|${p.sat}|${p.lKneeL}|${p.lKneeC}|${p.rKneeL}|${p.rKneeC}|${p.curveDark}|${p.curveLight}|${p.peakQ}|${p.colorSpace}|${p.illuminant}`;
-
-  if (_curveCache.key !== bgKey) {
-    // Redraw the expensive background to an offscreen canvas.
-    const bg = document.createElement('canvas');
-    bg.width = needW; bg.height = needH;
-    const bc = bg.getContext('2d');
-    bc.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    bc.fillStyle = '#07070f';
-    bc.fillRect(0, 0, W, H);
-
-    // Filled area under curve
-    bc.beginPath();
-    bc.moveTo(xs[0] * W, H);
-    for (let px = Math.round(xs[0] * W); px <= Math.round(xs[4] * W); px++) {
-      const L = px / W;
-      const C = p.sat * Math.max(0, spline(L));
-      bc.lineTo(px, H - (C / maxC) * H);
-    }
-    bc.lineTo(xs[4] * W, H);
-    bc.closePath();
-    bc.fillStyle = 'rgba(139,124,248,0.08)';
-    bc.fill();
-
-    // Curve stroke
-    bc.beginPath();
-    bc.strokeStyle = '#8b7cf8';
-    bc.lineWidth = 1.5;
-    for (let px = Math.round(xs[0] * W); px <= Math.round(xs[4] * W); px++) {
-      const L = px / W;
-      const C = p.sat * Math.max(0, spline(L));
-      const y = H - (C / maxC) * H;
-      px === Math.round(xs[0] * W) ? bc.moveTo(px, y) : bc.lineTo(px, y);
-    }
-    bc.stroke();
-
-    // Gamut ceiling — dashed curve showing max in-gamut chroma for current hue
-    bc.save();
-    bc.strokeStyle = 'rgba(255,255,255,0.22)';
-    bc.lineWidth = 1;
-    bc.setLineDash([4, 4]);
-    bc.beginPath();
-    let ceilStarted = false;
-    const rampSpan = p.rampLight - p.rampDark;
-    for (let px = 0; px <= W; px += 4) {
-      const L = px / W;
-      const t = rampSpan > 0 ? (p.rampLight - L) / rampSpan : 0.5;
-      const hueAtL = p.hue + p.hueShift * (t - 0.5) * 2;
-      const ceiling = Math.min(findMaxChroma(L, hueAtL, p.colorSpace, p.illuminant), maxC);
-      const y = H - (ceiling / maxC) * H;
-      if (!ceilStarted) { bc.moveTo(px, y); ceilStarted = true; }
-      else { bc.lineTo(px, y); }
-    }
-    bc.stroke();
-    bc.setLineDash([]);
-    bc.restore();
-
-    _curveCache.key = bgKey;
-    _curveCache.canvas = bg;
-  }
-
-  // Composite the cached background onto the main canvas.
-  ctx.drawImage(_curveCache.canvas, 0, 0, W, H);
-
-  // Gray-out regions outside the ramp's lightness range
-  ctx.save();
-  ctx.fillStyle = 'rgba(255,255,255,0.07)';
-  ctx.fillRect(0, 0, p.curveDark * W, H);
-  ctx.fillRect(p.curveLight * W, 0, W - p.curveLight * W, H);
-  ctx.restore();
-
-  // Step diamonds — subdued when any node is hovered or dragged
-  const anyEngaged = curveEditor.dragNodeIdx !== null || curveEditor.hoverNodeIdx !== null;
-  const swatches = window._swatches || [];
-
-  // Primary diamonds — plot at compressed chroma when clipped, otherwise at curve chroma
-  ctx.save();
-  ctx.globalAlpha = anyEngaged ? 0.2 : 1.0;
-  swatches.forEach(s => {
-    const plotC = (s.clipped && s.actualC !== undefined) ? s.actualC : s.C;
-    const x = s.L * W, y = H - (plotC / maxC) * H;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 4);
-    ctx.beginPath();
-    ctx.rect(-5, -5, 10, 10);
-    ctx.fillStyle = s.hex;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = 0.75;
-    ctx.stroke();
-    ctx.restore();
-  });
-  ctx.restore();
-
-  // 5 control nodes — styled by axis freedom, highlighted when active/hovered
-  ctx.font = `9px 'IBM Plex Mono', monospace`;
-  const knots = [
-    { L: xs[0], C: ys[0], label: 'Black',   axisOnly: 'L' },
-    { L: xs[1], C: ys[1], label: 'L-Knee',  axisOnly: null },
-    { L: xs[2], C: ys[2], label: 'Peak',    axisOnly: null },
-    { L: xs[3], C: ys[3], label: 'R-Knee',  axisOnly: null },
-    { L: xs[4], C: ys[4], label: 'White',   axisOnly: 'L' },
-  ];
-  knots.forEach(({ L, C, label, axisOnly }, i) => {
-    const x = L * W;
-    const y = H - (C / maxC) * H;
-    const isActive   = (curveEditor.dragNodeIdx === i);
-    const isHovered  = (curveEditor.dragNodeIdx === null && curveEditor.hoverNodeIdx === i);
-    const isSelected = (curveEditor.selectedNodeIdx === i);
-    const isEngaged  = isActive || isHovered;
-
-    if (axisOnly === 'L') {
-      // Vertical bar: signals L-only movement
-      const barH = 14;
-      ctx.beginPath();
-      ctx.moveTo(x, y - barH);
-      ctx.lineTo(x, y + barH);
-      ctx.strokeStyle = isEngaged ? '#ffffff' : 'rgba(255,255,255,0.55)';
-      ctx.lineWidth = isEngaged ? 2 : 1.5;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, y, isActive ? 8 : isHovered ? 7 : 6, 0, Math.PI * 2);
-      ctx.fillStyle = isEngaged ? '#ffffff' : '#8b7cf8';
-      ctx.fill();
-      if (isEngaged) {
-        ctx.beginPath();
-        ctx.arc(x, y, 13, 0, Math.PI * 2);
-        ctx.strokeStyle = isActive ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.4)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      } else if (isSelected) {
-        ctx.beginPath();
-        ctx.arc(x, y, 16, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
-    } else {
-      // Full 2D circle node
-      ctx.beginPath();
-      ctx.arc(x, y, isActive ? 10 : isHovered ? 9 : 8, 0, Math.PI * 2);
-      ctx.strokeStyle = isEngaged ? '#ffffff' : 'rgba(255,255,255,0.55)';
-      ctx.lineWidth = isEngaged ? 2 : 1.5;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, y, isActive ? 6 : isHovered ? 5 : 4, 0, Math.PI * 2);
-      ctx.fillStyle = isEngaged ? '#ffffff' : '#8b7cf8';
-      ctx.fill();
-      if (isEngaged) {
-        ctx.beginPath();
-        ctx.arc(x, y, 15, 0, Math.PI * 2);
-        ctx.strokeStyle = isActive ? 'rgba(139,124,248,0.5)' : 'rgba(139,124,248,0.3)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      } else if (isSelected) {
-        ctx.beginPath();
-        ctx.arc(x, y, 18, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(139,124,248,0.45)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
-    }
-
-    const tw = ctx.measureText(label).width;
-    const labelY = y - 18 > 10 ? y - 18 : y + 24;
-    ctx.fillStyle = isEngaged ? 'rgba(255,255,255,0.9)' : isSelected ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.55)';
-    ctx.fillText(label, x - tw / 2, labelY);
-  });
-
-  // Q bandwidth tick marks — visible when Peak node is selected
-  if (curveEditor.selectedNodeIdx === 2) {
-    const tickH = 10;
-    for (const tickL of [effL, effR]) {
-      const tx = tickL * W;
-      const C = p.sat * Math.max(0, spline(tickL));
-      const ty = H - (C / maxC) * H;
-      ctx.beginPath();
-      ctx.moveTo(tx, ty - tickH);
-      ctx.lineTo(tx, ty + tickH);
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-  }
-
-  ctx.fillStyle = '#5a5a88';
-  ctx.font = `9px 'IBM Plex Mono', monospace`;
-  ctx.fillText('C ↑', 4, 10);
-  ctx.fillText('0.10 →', 4, H - 4);
-}
-
-/* ════════════════════════════════════
-   NODE PANEL — contextual controls
-   ════════════════════════════════════ */
-
-function updateNodePanel() {
-  const body = document.getElementById('node-controls-body');
-  const idx = curveEditor.selectedNodeIdx;
-
-  document.querySelectorAll('.node-controls').forEach(g => { g.hidden = true; });
-  document.querySelectorAll('.node-tab').forEach(t => t.classList.remove('active'));
-
-  if (idx === null) {
-    body.hidden = true;
-    return;
-  }
-
-  body.hidden = false;
-  const group = body.querySelector(`.node-controls[data-node="${idx}"]`);
-  if (group) group.hidden = false;
-
-  const tab = document.querySelector(`.node-tab[data-node-tab="${idx}"]`);
-  if (tab) tab.classList.add('active');
-}
-
-function selectNodeTab(idx) {
-  curveEditor.selectedNodeIdx = idx;
-  updateNodePanel();
-  render();
-}
-
-function updateNodeTabValues() {
-  const p = getParams();
-  document.getElementById('tab-vals-0').textContent =
-    `L ${p.curveDark.toFixed(2)}`;
-  document.getElementById('tab-vals-1-l').textContent = `L ${p.lKneeL.toFixed(2)}`;
-  document.getElementById('tab-vals-1-c').textContent = `C ${p.lKneeC.toFixed(2)}`;
-  document.getElementById('tab-vals-2-l').textContent = `L ${p.peakL.toFixed(2)}`;
-  document.getElementById('tab-vals-2-c').textContent = `C ${p.peakChroma.toFixed(2)}`;
-  document.getElementById('tab-vals-3-l').textContent = `L ${p.rKneeL.toFixed(2)}`;
-  document.getElementById('tab-vals-3-c').textContent = `C ${p.rKneeC.toFixed(2)}`;
-  document.getElementById('tab-vals-4').textContent =
-    `L ${p.curveLight.toFixed(2)}`;
-}
-
-/* ════════════════════════════════════
-   CURVE EDITOR — DRAG INTERACTION
-   ════════════════════════════════════ */
-
-function initCurveEditor() {
-  const canvas = document.getElementById('curve-canvas');
-
-  function snapL(v) { return Math.round(v / 0.01) * 0.01; }
-  function snapC(v) { return Math.round(v / 0.005) * 0.005; }
-
-  // Live-reading constraint closures — always reflect current slider state
-  function getNodes() {
-    return [
-      { // 0: Curve Dark — L-axis only
-        Lslider: 'curveDarkSlider', Cslider: null, axisOnly: 'L',
-        Lmin: () => 0.01,
-        Lmax: () => +document.getElementById('lKneeLSlider').value - 0.01,
-      },
-      { // 1: L-Knee — both axes
-        Lslider: 'lKneeLSlider', Cslider: 'lKneeCSlider', axisOnly: null,
-        Lmin: () => +document.getElementById('curveDarkSlider').value + 0.01,
-        Lmax: () => +document.getElementById('peakLSlider').value - 0.01,
-        Cmin: () => 0, Cmax: () => 0.38,
-      },
-      { // 2: Peak — both axes
-        Lslider: 'peakLSlider', Cslider: 'peakChromaSlider', axisOnly: null,
-        Lmin: () => +document.getElementById('lKneeLSlider').value + 0.01,
-        Lmax: () => +document.getElementById('rKneeLSlider').value - 0.01,
-        Cmin: () => 0.05, Cmax: () => 0.38,
-      },
-      { // 3: R-Knee — both axes
-        Lslider: 'rKneeLSlider', Cslider: 'rKneeCSlider', axisOnly: null,
-        Lmin: () => +document.getElementById('peakLSlider').value + 0.01,
-        Lmax: () => +document.getElementById('curveLightSlider').value - 0.01,
-        Cmin: () => 0, Cmax: () => 0.38,
-      },
-      { // 4: Curve Light — L-axis only
-        Lslider: 'curveLightSlider', Cslider: null, axisOnly: 'L',
-        Lmin: () => +document.getElementById('rKneeLSlider').value + 0.01,
-        Lmax: () => 0.99,
-      },
-    ];
-  }
-
-  function hitTest(cssX, cssY) {
-    const p = getParams();
-    const W = canvas.offsetWidth, H = canvas.offsetHeight;
-    const maxC = 0.38;
-    const effL = Math.max(p.curveDark + 0.01, p.peakL - (p.peakL - p.lKneeL) / p.peakQ);
-    const effR = Math.min(p.curveLight - 0.01, p.peakL + (p.rKneeL - p.peakL) / p.peakQ);
-    const nodeCoords = [
-      { L: p.curveDark,  C: 0 },
-      { L: effL,         C: p.lKneeC },
-      { L: p.peakL,      C: p.peakChroma },
-      { L: effR,         C: p.rKneeC },
-      { L: p.curveLight, C: 0 },
-    ];
-    for (let i = 0; i < nodeCoords.length; i++) {
-      const nx = nodeCoords[i].L * W;
-      const ny = H - (nodeCoords[i].C / maxC) * H;
-      if (Math.hypot(cssX - nx, cssY - ny) <= curveEditor.HIT_RADIUS) return i;
-    }
-    return -1;
-  }
-
-  function getCSSCoords(e) {
-    const rect = canvas.getBoundingClientRect();
-    const src = e.touches ? e.touches[0] : e;
-    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
-  }
-
-  function applyDrag(cssX, cssY) {
-    const idx = curveEditor.dragNodeIdx;
-    if (idx === null) return;
-    const nodes = getNodes();
-    const node = nodes[idx];
-    const W = canvas.offsetWidth, H = canvas.offsetHeight;
-
-    let newL = snapL(cssX / W);
-    let newC = snapC((H - cssY) / H * 0.38);
-
-    newL = Math.max(node.Lmin(), Math.min(node.Lmax(), newL));
-    document.getElementById(node.Lslider).value = newL;
-
-    if (node.Cslider) {
-      newC = Math.max(node.Cmin(), Math.min(node.Cmax(), newC));
-      document.getElementById(node.Cslider).value = newC;
-    }
-
-    render();
-  }
-
-  // Mouse — move/up on window so drags survive leaving the canvas
-  canvas.addEventListener('mousedown', function(e) {
-    if (e.button !== 0) return;
-    const { x, y } = getCSSCoords(e);
-    const hit = hitTest(x, y);
-    curveEditor.selectedNodeIdx = hit !== -1 ? hit : null;
-    updateNodePanel();
-    if (hit === -1) { drawCurve(getParams()); return; }
-    e.preventDefault();
-    curveEditor.dragNodeIdx = hit;
-    canvas.style.cursor = 'grabbing';
-    drawCurve(getParams());
-  });
-
-  window.addEventListener('mousemove', function(e) {
-    if (curveEditor.dragNodeIdx !== null) {
-      const rect = canvas.getBoundingClientRect();
-      applyDrag(e.clientX - rect.left, e.clientY - rect.top);
-      return;
-    }
-    const { x, y } = getCSSCoords(e);
-    const hit = hitTest(x, y);
-    canvas.style.cursor = hit !== -1 ? 'grab' : 'default';
-    if (hit !== curveEditor.hoverNodeIdx) {
-      curveEditor.hoverNodeIdx = hit !== -1 ? hit : null;
-      drawCurve(getParams());
-    }
-  });
-
-  canvas.addEventListener('mouseleave', function() {
-    if (curveEditor.dragNodeIdx === null && curveEditor.hoverNodeIdx !== null) {
-      curveEditor.hoverNodeIdx = null;
-      drawCurve(getParams());
-    }
-  });
-
-  window.addEventListener('mouseup', function(e) {
-    if (curveEditor.dragNodeIdx !== null) {
-      curveEditor.dragNodeIdx = null;
-      const { x, y } = getCSSCoords(e);
-      const hit = hitTest(x, y);
-      canvas.style.cursor = hit !== -1 ? 'grab' : 'default';
-      curveEditor.hoverNodeIdx = hit !== -1 ? hit : null;
-      drawCurve(getParams());
-    }
-  });
-
-  // Touch — passive: false on canvas to allow conditional preventDefault
-  canvas.addEventListener('touchstart', function(e) {
-    const { x, y } = getCSSCoords(e);
-    const hit = hitTest(x, y);
-    curveEditor.selectedNodeIdx = hit !== -1 ? hit : null;
-    updateNodePanel();
-    if (hit === -1) { drawCurve(getParams()); return; }
-    e.preventDefault();
-    curveEditor.dragNodeIdx = hit;
-    drawCurve(getParams());
-  }, { passive: false });
-
-  canvas.addEventListener('touchmove', function(e) {
-    if (curveEditor.dragNodeIdx === null) return;
-    e.preventDefault();
-    const rect = canvas.getBoundingClientRect();
-    const t = e.touches[0];
-    applyDrag(t.clientX - rect.left, t.clientY - rect.top);
-  }, { passive: false });
-
-  canvas.addEventListener('touchend',    () => { curveEditor.dragNodeIdx = null; });
-  canvas.addEventListener('touchcancel', () => { curveEditor.dragNodeIdx = null; });
-}
-
-/* ════════════════════════════════════
-   GAMUT TOGGLE
-   ════════════════════════════════════ */
-
-function setBgMode(mode) {
-  document.documentElement.setAttribute('data-theme', mode);
-  document.getElementById('bg-opt-dark').classList.toggle('active',  mode === 'dark');
-  document.getElementById('bg-opt-light').classList.toggle('active', mode === 'light');
-}
-
-function updateHueGradient(colorSpace, illuminant = state.illuminant) {
-  const stops = [];
-  for (let h = 0; h <= 360; h += 30) {
-    let [r, g, b] = uiToLinearRGB(0.65, 0.2, h, colorSpace, illuminant);
-    r = linearToSRGB(clamp01(r));
-    g = linearToSRGB(clamp01(g));
-    b = linearToSRGB(clamp01(b));
-    const hex = '#' + [r, g, b].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
-    stops.push(hex);
-  }
-  document.getElementById('hueSlider').style.background =
-    `linear-gradient(to right, ${stops.join(', ')})`;
-}
-
-function setColorSpace(mode) {
-  state.colorSpace = mode;
-  document.getElementById('opt-cs-oklch').classList.toggle('active',    mode === 'oklch');
-  document.getElementById('opt-cs-cielch').classList.toggle('active',   mode === 'cielch');
-  document.getElementById('opt-cs-cielchuv').classList.toggle('active', mode === 'cielchuv');
-  document.getElementById('opt-cs-srlch').classList.toggle('active',    mode === 'srlch');
-  document.getElementById('opt-cs-jzczhz').classList.toggle('active',   mode === 'jzczhz');
-  document.getElementById('opt-cs-munsell').classList.toggle('active',  mode === 'munsell');
-  updateHueGradient(mode, state.illuminant);
-  render();
-}
-
-function setIlluminant(mode) {
-  state.illuminant = mode;
-  document.getElementById('opt-il-d50').classList.toggle('active', mode === 'd50');
-  document.getElementById('opt-il-d65').classList.toggle('active', mode === 'd65');
-  document.getElementById('opt-il-d75').classList.toggle('active', mode === 'd75');
-  updateHueGradient(state.colorSpace, mode);
-  render();
-}
-
-function setSmooth(enabled) {
-  state.smooth = enabled;
-  document.getElementById('opt-smooth-yes').classList.toggle('active',  enabled);
-  document.getElementById('opt-smooth-no').classList.toggle('active',  !enabled);
-  render();
-}
-
-function setChromaComp(pct) {
-  state.chromaComp = pct;
-  document.getElementById('chromaCompSlider').value = pct;
-  document.getElementById('chromaCompLabel').textContent = pct + '%';
-  render();
-}
-
-/* ════════════════════════════════════
-   SYSTEM VIEW — CONTROLS
-   ════════════════════════════════════ */
-
-function setSystemView(enabled) {
-  state.systemEnabled = enabled;
-  document.getElementById('sys-opt-off').classList.toggle('active', !enabled);
-  document.getElementById('sys-opt-on').classList.toggle('active', enabled);
-
-  const inputs = document.getElementById('system-inputs');
-  const view   = document.getElementById('system-view');
-
-  if (enabled) {
-    inputs.classList.add('visible');
-    view.classList.add('visible');
-    syncSystemHueCount();
-  } else {
-    inputs.classList.remove('visible');
-    view.classList.remove('visible');
-  }
-}
-
-function syncSystemHueCount() {
-  const count = +document.getElementById('sysCountSlider').value;
-  document.getElementById('sysCountVal').textContent = count;
-
-  const p = getParams();
-
-  // Grow — fill new slots with auto-distributed hues
-  while (state.systemHues.length < count) {
-    const idx = state.systemHues.length;
-    const raw = p.hue + HUE_OFFSETS[idx % HUE_OFFSETS.length];
-    state.systemHues.push({ hue: Math.round(((raw % 360) + 360) % 360), name: '' });
-  }
-
-  // Shrink
-  state.systemHues = state.systemHues.slice(0, count);
-
-  buildHueInputGrid(p);
-  render();
-}
-
-function buildHueInputGrid(p) {
-  const grid = document.getElementById('hue-input-grid');
-  grid.innerHTML = '';
-
-  state.systemHues.forEach((entry, i) => {
-    const preview = midtoneHex(entry.hue, p);
-    const card = document.createElement('div');
-    card.className = 'hue-input-card';
-    card.innerHTML = `
-      <div class="hue-card-top">
-        <div class="hue-card-swatch" id="hcs-${i}" style="background:${preview};"></div>
-        <span class="hue-card-idx">HUE ${i + 1}</span>
-      </div>
-      <input type="text" class="hue-name-input" id="sys-name-${i}"
-             placeholder="label…" value="${entry.name}" maxlength="20">
-      <div class="hue-card-inputs">
-        <span class="hue-angle-label">H°</span>
-        <input type="number" class="hue-number-input" id="sys-hue-${i}"
-               min="0" max="360" step="1" value="${entry.hue}">
-      </div>
-      <input type="range" class="hue-slider-mini" id="sys-slider-${i}"
-             min="0" max="360" step="1" value="${entry.hue}">
-    `;
-    grid.appendChild(card);
-
-    const numEl    = card.querySelector(`#sys-hue-${i}`);
-    const sliderEl = card.querySelector(`#sys-slider-${i}`);
-    const nameEl   = card.querySelector(`#sys-name-${i}`);
-    const dotEl    = card.querySelector(`#hcs-${i}`);
-
-    function onHueChange(val) {
-      const h = ((+val % 360) + 360) % 360;
-      state.systemHues[i].hue = h;
-      numEl.value    = Math.round(h);
-      sliderEl.value = h;
-      dotEl.style.background = midtoneHex(h, getParams());
-      if (state.systemEnabled) render();
-    }
-
-    numEl.addEventListener('input',    () => onHueChange(numEl.value));
-    sliderEl.addEventListener('input', () => onHueChange(sliderEl.value));
-    nameEl.addEventListener('input', () => {
-      state.systemHues[i].name = nameEl.value;
-      if (state.systemEnabled) render();
-    });
-  });
-}
-
-// Lightweight refresh: just update the card dot colours (no full rebuild)
-function updateHueCardSwatches(p) {
-  state.systemHues.forEach((entry, i) => {
-    const dot = document.getElementById(`hcs-${i}`);
-    if (dot) dot.style.background = midtoneHex(entry.hue, p);
-  });
-}
-
-/* ════════════════════════════════════
-   SYSTEM VIEW — VISUALIZATION
-   ════════════════════════════════════ */
-
-function renderSystemView(p, primarySwatches) {
-  const headerEl = document.getElementById('sys-header-row');
-  const rampsEl  = document.getElementById('sys-ramps');
-  const primName = document.getElementById('rampName').value.trim() || 'primary';
-
-  // Step header
-  headerEl.innerHTML = `
-    <div class="sys-row-label" style="justify-content:flex-end;padding-bottom:5px;">
-      <span class="sys-label-hue">STEP</span>
-    </div>
-    <div class="sys-header-steps">
-      ${primarySwatches.map(s => `<div class="sys-step-head">${s.step}</div>`).join('')}
-    </div>
-  `;
-
-  // Assemble all ramps: primary first
-  const allRamps = [
-    { label: primName, hue: p.hue, swatches: primarySwatches, isPrimary: true }
-  ];
-
-  state.systemHues.forEach((entry, i) => {
-    allRamps.push({
-      label: entry.name.trim() || `hue-${Math.round(entry.hue)}`,
-      hue: entry.hue,
-      swatches: generateRamp(p, entry.hue),
-      isPrimary: false
-    });
-  });
-
-  rampsEl.innerHTML = '';
-
-  allRamps.forEach(ramp => {
-    const row = document.createElement('div');
-    row.className = `sys-ramp-row${ramp.isPrimary ? ' is-primary' : ''}`;
-
-    row.innerHTML = `
-      <div class="sys-row-label">
-        <span class="sys-label-name" title="${ramp.label}">${ramp.label}</span>
-        <span class="sys-label-hue">${Math.round(ramp.hue)}°</span>
-      </div>
-      <div class="sys-swatches">
-        ${ramp.swatches.map(s => `
-          <div class="sys-swatch"
-               style="background:${s.hex};"
-               data-hex="${s.hex}"
-               onclick="copyText('${s.hex}')"></div>
-        `).join('')}
-      </div>
-    `;
-
-    rampsEl.appendChild(row);
-  });
-}
-
-/* ════════════════════════════════════
-   EXPORT
-   ════════════════════════════════════ */
-
-function getExportName() {
-  return document.getElementById('rampName').value.trim().replace(/\s+/g, '-') || 'ramp';
-}
-
-function exportMode(mode, swatches, p, autoRefresh = false) {
-  // During auto-refresh, don't update while the user is typing in a text/number
-  // field — that would steal focus. Range sliders are intentionally exempt so
-  // the panel still updates live while dragging.
-  if (autoRefresh) {
-    const a = document.activeElement;
-    if (a && (a.type === 'number' || a.type === 'text') && a.id !== 'export-output') return;
-  }
-
-  const name = getExportName();
-  const out  = document.getElementById('export-output');
-  out.style.display = 'block';
-  out.dataset.mode  = mode;
-
-  let text = '';
-  if (mode === 'css') {
-    text = `:root {\n` + swatches.map(s => `  --${name}-${s.step}: ${s.hex};`).join('\n') + `\n}`;
-  } else if (mode === 'json') {
-    const obj = {};
-    swatches.forEach(s => { obj[s.step] = s.hex; });
-    text = JSON.stringify({ [name]: obj }, null, 2);
-  } else if (mode === 'scss') {
-    text = `$${name}: (\n` + swatches.map(s => `  "${s.step}": ${s.hex},`).join('\n') + `\n);`;
-  } else if (mode === 'tailwind') {
-    text = `// tailwind.config.js\n'${name}': {\n` + swatches.map(s => `  '${s.step}': '${s.hex}',`).join('\n') + `\n},`;
-  } else if (mode === 'hex') {
-    text = swatches.map(s => s.hex).join('\n');
-  }
-
-  out.value = text;
-  if (!autoRefresh) {
-    out.select();
-    navigator.clipboard.writeText(text).catch(() => {});
-  }
-}
-
-function exportCSS()      { exportMode('css',      window._swatches, window._params); }
-function exportJSON()     { exportMode('json',     window._swatches, window._params); }
-function exportSCSS()     { exportMode('scss',     window._swatches, window._params); }
-function exportTailwind() { exportMode('tailwind', window._swatches, window._params); }
-function copyAll()        { exportMode('hex',      window._swatches, window._params); }
-
-/* ════════════════════════════════════
-   COPY TOAST
-   ════════════════════════════════════ */
-
-function copyText(text) {
-  navigator.clipboard.writeText(text).then(() => {
-    const t = document.getElementById('toast');
-    t.textContent = `Copied ${text}`;
-    t.classList.add('show');
-    clearTimeout(t._tid);
-    t._tid = setTimeout(() => t.classList.remove('show'), 1800);
-  }).catch(() => {});
-}
-
-/* ════════════════════════════════════
-   EVENTS
-   ════════════════════════════════════ */
-
-document.querySelectorAll('#controls input[type="range"]').forEach(el => {
-  if (el.id === 'sysCountSlider') return;
-  if (el.id === 'chromaCompSlider') return;
-  el.addEventListener('input', render);
-});
-
-document.getElementById('chromaCompSlider').addEventListener('input', function() {
-  state.chromaComp = +this.value;
-  document.getElementById('chromaCompLabel').textContent = this.value + '%';
-  render();
-});
-
-document.getElementById('sysCountSlider').addEventListener('input', syncSystemHueCount);
-
-// Number inputs drive their paired range sliders
-[
-  ['hueVal',        'hueSlider'],
-  ['satVal',        'satSlider'],
-  ['peakChromaVal', 'peakChromaSlider'],
-  ['peakLVal',      'peakLSlider'],
-  ['peakQVal',      'peakQSlider'],
-  ['lKneeLVal',     'lKneeLSlider'],
-  ['lKneeCVal',     'lKneeCSlider'],
-  ['rKneeLVal',     'rKneeLSlider'],
-  ['rKneeCVal',     'rKneeCSlider'],
-  ['curveDarkVal',  'curveDarkSlider'],
-  ['curveLightVal', 'curveLightSlider'],
-  ['lightEndVal',   'lightEndSlider'],
-  ['darkEndVal',    'darkEndSlider'],
-  ['stepsVal',      'stepsSlider'],
-  ['hueShiftVal',   'hueShiftSlider'],
-].forEach(([valId, sliderId]) => {
-  const numInput = document.getElementById(valId);
-  const slider   = document.getElementById(sliderId);
-
-  // Live update only when value is within bounds (don't fight mid-type)
-  numInput.addEventListener('input', function() {
-    const v = +this.value;
-    if (v >= +slider.min && v <= +slider.max) {
-      slider.value = v;
-      render();
-    }
-  });
-
-  // On blur, clamp whatever was left in the field and commit
-  numInput.addEventListener('change', function() {
-    const v = Math.min(+slider.max, Math.max(+slider.min, +this.value));
-    this.value = v;
-    slider.value = v;
-    render();
-  });
-});
-
-document.getElementById('rampName').addEventListener('input', () => {
-  const out = document.getElementById('export-output');
-  if (out.style.display !== 'none' && out.dataset.mode) {
-    exportMode(out.dataset.mode, window._swatches, window._params, true);
-  }
-  if (state.systemEnabled) render();
-});
-
-window.addEventListener('resize', render);
-
-/* ════════════════════════════════════
-   INIT — default OFF
-   ════════════════════════════════════ */
-updateHueGradient(state.colorSpace);
-render();
-initCurveEditor();
 </script>
-</body>
-</html>
+<script>{
+const $=i=>document.getElementById(i),root=document.documentElement,NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rd=(v,s)=>+(Math.round(v/s)*s).toFixed(4);
+const DEF={name:'brand',hue:265,sat:1,shift:0,pk:[.55,.19],lk:[.27,.125],rk:[.8,.115],dark:.1,light:.99,q:1,d0:.2,l0:.97,n:11,sp:'linear',nm:'w',smooth:'n',comp:100,cs:'oklch',il:'d65',pin:null,
+  fam:[{name:'success',hue:150,k:1},{name:'warning',hue:75,k:1},{name:'danger',hue:25,k:1},{name:'neutral',hue:265,k:.08}]};
+const copy=o=>JSON.parse(JSON.stringify(o));
+let S=copy(DEF),V={h:2,i:5,bg:'0',cm:'wcag',fmt:'css',scope:'all',val:'hex',sur:'auto'},past=[],next=[],last='',main=[],fams=[];
+const HN=['Black point','Dark knee','Peak','Light knee','White point'];
+
+/* ---- model ---- */
+const prism=()=>S.sp==='prismcolor';
+const P=(k=1)=>({hue:S.hue,sat:S.sat*k,peakL:S.pk[0],peakChroma:S.pk[1],lKneeL:S.lk[0],lKneeC:S.lk[1],rKneeL:S.rk[0],rKneeC:S.rk[1],curveDark:prism()?0:S.dark,curveLight:prism()?1:S.light,peakQ:S.q,rampLight:prism()?1:S.l0,rampDark:prism()?0:S.d0,steps:prism()?21:S.n,hueShift:S.shift,smooth:S.smooth==='y',compPct:S.comp,lSpacing:S.sp,colorSpace:S.cs,illuminant:S.il});
+function knots(){const p=P(),a=Math.max(p.curveDark+.01,p.peakL-(p.peakL-p.lKneeL)/p.peakQ),b=Math.min(p.curveLight-.01,p.peakL+(p.rKneeL-p.peakL)/p.peakQ);
+  return{x:[p.curveDark,Math.min(a,p.peakL-.001),p.peakL,Math.max(b,p.peakL+.001),p.curveLight],y:[0,p.lKneeC,p.peakChroma,p.rKneeC,0].map(v=>v*S.sat)}}
+const TW=[50,100,200,300,400,500,600,700,800,900,950];
+function names(sw){const n=sw.length;return sw.map((s,i)=>S.nm==='c'?i+1:prism()?s.step:n===11?TW[i]:n===10?TW[i]:Math.round(s.step/10)*10||s.step)}
+function toLCH(hex){const f=i=>{const v=parseInt(hex.slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4},r=f(1),g=f(3),b=f(5),
+  l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b),
+  A=1.9779984951*l-2.428592205*m+.4505937099*s,B=.0259040371*l+.7827717662*m-.808675766*s,C=Math.hypot(A,B);
+  return{L:.2104542553*l+.793617785*m-.0040720468*s,C,h:C<.002?0:(Math.atan2(B,A)*180/Math.PI+360)%360}}
+const okl=hex=>{const c=toLCH(hex);return`oklch(${(c.L*100).toFixed(1)}% ${c.C.toFixed(3)} ${c.C<.002?0:c.h.toFixed(1)})`};
+function build(){main=generateRamp(P());
+  if(S.pin){const c=toLCH(S.pin);let b=0;main.forEach((s,i)=>{if(Math.abs(s.L-c.L)<Math.abs(main[b].L-c.L))b=i});Object.assign(main[b],{hex:S.pin.toLowerCase(),L:c.L,C:c.C,clipped:false,pin:true})}
+  const nm=names(main);main.forEach((s,i)=>s.name=nm[i]);
+  fams=S.fam.map(f=>generateRamp(P(f.k),f.hue).map((s,i)=>({...s,name:nm[i]})));V.i=cl(V.i,0,main.length-1);if(+V.bg>=main.length)V.bg='0'}
+const con=(t,b)=>{if(V.cm==='apca')return Math.abs(apcaContrast(t,b));const x=wcagLuminance(t),y=wcagLuminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const wc=(t,b)=>{const x=wcagLuminance(t),y=wcagLuminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)},inkOn=h=>wc('#ffffff',h)>=wc('#000000',h)?'#ffffff':'#000000';
+
+/* ---- history and storage ---- */
+function save(){try{localStorage.setItem('oklch-ramp-studio',JSON.stringify({S,V}))}catch(e){}}
+function commit(){const j=JSON.stringify(S);if(j!==last){past.push(last);if(past.length>100)past.shift();next=[];last=j}save();btns()}
+function btns(){$('undo').disabled=!past.length;$('redo').disabled=!next.length;$('reset').disabled=last===JSON.stringify(DEF)}
+function go(a,b){if(!a.length)return;b.push(last);last=a.pop();S=JSON.parse(last);save();btns();draw()}
+let raf=0;const soon=()=>{raf||(raf=requestAnimationFrame(()=>{raf=0;draw()}))};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e.t);e.t=setTimeout(()=>e.classList.remove('on'),1700)}
+async function clip(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?msg:'Copying is blocked here. Select the text in Tokens instead.')}}
+
+/* ---- control builders ---- */
+const R={hue:['Hue',0,360,1],sat:['Saturation',0,2,.01],shift:['Hue shift',-30,30,.5],q:['Sharpness',.5,4,.05],n:['Count',3,21,1],d0:['Darkest',.02,.45,.005],l0:['Lightest',.7,1,.005],comp:['Compression',0,100,1]};
+function rows(into,keys){$(into).innerHTML=keys.map(k=>{const[l,a,b,s]=R[k];return`<div class="row"><label for="r-${k}">${l}</label><input type="number" id="n-${k}" min="${a}" max="${b}" step="${s}" aria-label="${l}, value"><input type="range" id="r-${k}" min="${a}" max="${b}" step="${s}"></div>`}).join('');
+  keys.forEach(k=>{const[,a,b]=R[k],set=v=>{S[k]=v;if(k==='hue')S.pin=null;soon()};
+    $('r-'+k).oninput=e=>set(+e.target.value);$('r-'+k).onchange=commit;
+    $('n-'+k).oninput=e=>{const v=+e.target.value;if(e.target.value!==''&&v>=a&&v<=b)set(k==='n'?Math.round(v):v)};
+    $('n-'+k).onchange=e=>{if(e.target.value!=='')set(cl(k==='n'?Math.round(+e.target.value):+e.target.value,a,b));e.target.blur();soon();commit()}})}
+function seg(id,legend,opts,get,set){$(id).innerHTML=`<div class="seg" role="radiogroup" aria-labelledby="${id}-t"><b id="${id}-t">${legend}</b><div>${opts.map(([v,t])=>`<label><input type="radio" name="${id}" id="${id}-${v}" value="${v}"><span>${t}</span></label>`).join('')}</div></div>`;
+  $(id).onchange=e=>{set(e.target.value);draw();commit()};segs.push(()=>{const e=$(id+'-'+get());if(e)e.checked=true})}
+const segs=[];
+rows('r1',['hue','sat','shift','comp']);rows('r2',['q']);rows('r3',['n','d0','l0']);
+seg('hsel','Handle',[[0,'Black'],[1,'Dark'],[2,'Peak'],[3,'Light'],[4,'White']],()=>V.h,v=>V.h=+v);
+seg('sp','Spacing',[['linear','Even'],['parabolic','Ends'],['adjusted','Adjust'],['arc','Arc'],['prismcolor','Prism']],()=>S.sp,v=>S.sp=v);
+seg('nm','Names',[['w','50 to 950'],['c','1, 2, 3']],()=>S.nm,v=>S.nm=v);
+seg('cs','Color space',[['oklch','okLCh'],['srlch','srLCh'],['cielch','CIE LCh'],['cielchuv','LChuv'],['jzczhz','JzCzHz'],['munsell','Munsell']],()=>S.cs,v=>{S.cs=v;unpin()});
+seg('il','Illuminant',[['d50','D50 <small>Warm</small>'],['d65','D65 <small>Normal</small>'],['d75','D75 <small>Cool</small>']],()=>S.il,v=>{S.il=v;unpin()});
+seg('sm','Smoothing',[['n','Off'],['y','On']],()=>S.smooth,v=>S.smooth=v);
+seg('cm','Method',[['wcag','WCAG 2'],['apca','APCA']],()=>V.cm,v=>V.cm=v);
+seg('scope','Include',[['all','Whole family'],['one','Main ramp']],()=>V.scope,v=>V.scope=v);
+seg('val','Values',[['hex','Hex'],['okl','oklch()']],()=>V.val,v=>V.val=v);
+/* An exact brand match only holds in okLCh under D65, so leaving either one releases it. */
+function unpin(){if(S.pin&&(S.cs!=='oklch'||S.il!=='d65')){S.pin=null;toast('Brand match released. It is exact only in okLCh, D65.')}}
+const CSN={oklch:'Steady hue as chroma rises. Screen default.',srlch:'Familiar LCh, less blue-to-purple skew.',cielch:'For CIELAB print and colorimetry work.',cielchuv:'For CIELUV lighting and display work.',jzczhz:'Built for HDR. Shifts blue-cyan and darks.',munsell:'From the 1943 renotation of physical chips.'};
+const SPN={linear:'Equal lightness steps',parabolic:'More near black and white',adjusted:'Closer to Munsell value',arc:'Equal distance on the curve',prismcolor:'Fixed 21 stops, 0 to 100%'};
+const PRE={Balanced:[.55,.19,.27,.125,.8,.115],Vivid:[.6,.26,.3,.17,.82,.13],Soft:[.62,.1,.3,.06,.84,.055],Deep:[.42,.2,.24,.15,.72,.1]};
+$('pre').innerHTML=Object.keys(PRE).map(k=>`<button data-k="${k}">${k}</button>`).join('');
+$('pre').onclick=e=>{const a=PRE[e.target.dataset.k];if(!a)return;S.pk=[a[0],a[1]];S.lk=[a[2],a[3]];S.rk=[a[4],a[5]];S.q=1;S.sat=1;S.pin=null;draw();commit()};
+$('hf').innerHTML='<span id="hN"></span><label for="hL">Lightness</label><input type="number" id="hL" step="0.01"><label for="hC">Chroma</label><input type="number" id="hC" step="0.005">';
+$('hL').onchange=e=>{if(e.target.value!=='')move(V.h,+e.target.value,null);e.target.blur();draw();commit()};$('hC').onchange=e=>{if(e.target.value!=='')move(V.h,null,+e.target.value);e.target.blur();draw();commit()};
+$('sur').onchange=e=>{V.sur=e.target.value;draw();save()};
+
+/* Move a handle to where it is drawn. Saturation and peak sharpness are undone first, so the handle stays under the pointer and the others stay put. */
+function move(i,L,C){const k=knots(),x=k.x,p=prism();
+  if(S.sat<.05&&C!=null){for(const h of[S.lk,S.pk,S.rk])h[1]*=S.sat;S.sat=1}
+  if(L!=null){const lo=i?x[i-1]+.01:.01,hi=i<4?x[i+1]-.01:1,v=cl(L,lo,hi),bL=(pk,a)=>pk-(pk-a)*S.q;
+    if(i===0&&!p)S.dark=v;if(i===4&&!p)S.light=v;if(i===1)S.lk[0]=bL(S.pk[0],v);if(i===3)S.rk[0]=bL(S.pk[0],v);
+    if(i===2){S.pk[0]=v;S.lk[0]=bL(v,x[1]);S.rk[0]=bL(v,x[3])}}
+  if(C!=null&&i>0&&i<4)[0,S.lk,S.pk,S.rk][i][1]=cl(C,0,ymax())/S.sat}
+
+/* ---- chart ---- */
+const YM={};function ymax(){const k=S.cs+S.il;if(!YM[k]){let m=0;for(let h=0;h<360;h+=12)for(let L=.3;L<1;L+=.05)m=Math.max(m,findMaxChroma(L,h,S.cs,S.il));YM[k]=m*1.1}return YM[k]}
+const hAt=L=>{const p=P(),t=cl((p.rampLight-L)/(p.rampLight-p.rampDark||1),0,1);return S.hue+S.shift*(t-.5)*2};
+let W=0,H=0,sk='';const LEAD=18,TOP=20;
+const X=L=>L*W,Y=C=>TOP+(H-TOP)*(1-C/ymax());
+function slice(){const cv=$('cv'),d=devicePixelRatio||1,k=[W,H,d,S.hue,S.shift,S.cs,S.il,S.shift?S.d0+'/'+S.l0+S.sp:''].join();if(k===sk)return;sk=k;
+  cv.width=W*d;cv.height=(H+LEAD)*d;const g=cv.getContext('2d');g.scale(d,d);const w=150,h=64,o=document.createElement('canvas');o.width=w;o.height=h;const og=o.getContext('2d'),im=og.createImageData(w,h),M=ymax();
+  for(let x=0;x<w;x++){const L=(x+.5)/w,hu=hAt(L);for(let y=0;y<h;y++){const c=uiToLinearRGB(L,(1-(y+.5)/h)*M,hu,S.cs,S.il),j=(y*w+x)*4;for(let q=0;q<3;q++)im.data[j+q]=linearToSRGB(clamp01(c[q]))*255;im.data[j+3]=255}}
+  og.putImageData(im,0,0);g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=3){const L=cl(x/W,.004,.997);let lo=0,hi=M*1.2;const hu=hAt(L);for(let q=0;q<16;q++){const m=(lo+hi)/2;isInGamut(...uiToLinearRGB(L,m,hu,S.cs,S.il),1e-4*L**3)?lo=m:hi=m}g.lineTo(x,Y(lo))}
+  g.lineTo(W,H);g.closePath();g.clip();g.imageSmoothingQuality='high';g.drawImage(o,0,TOP,W,H-TOP)}
+const hs=HN.map((n,i)=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','h');g.setAttribute('tabindex',0);g.setAttribute('role','slider');g.setAttribute('aria-label',n+(i%4?', lightness and chroma':', lightness'));
+  g.innerHTML='<circle class="hit" r="24"/>'+(i%4?'<circle class="dot" r="9"/>':'<rect class="dot" x="-6" y="-13" width="12" height="26" rx="2"/>')+`<text text-anchor="middle">${n}</text>`;$('hs').append(g);
+  let off=null;g.onpointerdown=e=>{if(e.button)return;e.preventDefault();g.setPointerCapture(e.pointerId);const b=$('chart').getBoundingClientRect(),k=knots();off=[e.clientX-b.left-X(k.x[i]),e.clientY-b.top-Y(k.y[i])];V.h=i;g.classList.add('on');g.focus({preventScroll:true});soon()};
+  g.onpointermove=e=>{if(!off)return;const b=$('chart').getBoundingClientRect();move(i,rd((e.clientX-b.left-off[0])/W,.005),i%4?rd((1-(e.clientY-b.top-off[1]-TOP)/(H-TOP))*ymax(),.0025):null);soon()};
+  g.onpointerup=g.onpointercancel=()=>{if(!off)return;off=null;g.classList.remove('on');commit()};
+  g.onfocus=()=>{V.h=i;soon()};
+  g.onkeydown=e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!m)return;e.preventDefault();const k=knots(),f=e.shiftKey?5:1;if(!(i%4)&&m[1])move(i,k.x[i]+m[1]*.01*f,null);else move(i,m[0]?k.x[i]+m[0]*.01*f:null,m[1]?k.y[i]+m[1]*.005*f:null);draw();commit()};return g});
+function chart(){const b=$('chart');W=b.clientWidth;H=b.clientHeight-LEAD;if(W<10)return;slice();
+  const M=ymax(),k=knots(),sp=buildMonotoneCubicSpline(k.x,k.y),st=M>.3?.1:.05;let g='';
+  for(const L of W<480?[.4,.6,.8]:[.2,.4,.6,.8])g+=`<text x="${X(L)}" y="12" text-anchor="middle">${L*100}%</text>`;
+  g+=`<text x="0" y="12">Lightness</text>`;for(let c=st;c<M*.93;c+=st)g+=`<line x1="0" x2="${W}" y1="${Y(c)}" y2="${Y(c)}" stroke="var(--line)"/><text x="0" y="${Y(c)-5}">${c.toFixed(2)}${c+st>=M*.93?' chroma':''}</text>`;
+  g+=`<text x="${W}" y="${Y(st*2)-5}" text-anchor="end">Outside sRGB</text>`;$('grid').innerHTML=g;
+  let d='';for(let i=0;i<=160;i++){const L=k.x[0]+(k.x[4]-k.x[0])*i/160;d+=(i?'L':'M')+X(L).toFixed(1)+' '+Y(cl(sp(L),0,M*1.04)).toFixed(1)}$('c1').setAttribute('d',d);$('c2').setAttribute('d',d);
+  const n=main.length;$('stops').innerHTML=main.map((s,i)=>{const a=s.clipped&&s.actualC!=null?s.actualC:s.C,x=X(s.L),y=Y(Math.min(a,M)),cx=W*(n-1-i+.5)/n,w=s.pin?16:12;
+    return`<path d="M${x} ${H}L${cx} ${H+LEAD}" stroke="var(--mute)" fill="none"/>`+(s.clipped?`<line x1="${x}" x2="${x}" y1="${Y(Math.min(s.C,M))}" y2="${y}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 3"/>`:'')+`<rect x="${x-w/2}" y="${y-w/2}" width="${w}" height="${w}" fill="${s.hex}" stroke="${inkOn(s.hex)}" stroke-width="${s.pin?3:1.75}"/>`}).join('');
+  hs.forEach((g,i)=>{const y=Y(cl(k.y[i],0,M)),e=i%4===0;g.setAttribute('transform',`translate(${X(k.x[i])} ${y})`);g.classList.toggle('sel',V.h===i);g.classList.toggle('off',e&&prism());g.setAttribute('aria-valuenow',k.x[i].toFixed(2));g.setAttribute('aria-valuemin',0);g.setAttribute('aria-valuemax',1);g.setAttribute('aria-valuetext',`lightness ${k.x[i].toFixed(2)}${e?'':`, chroma ${k.y[i].toFixed(3)}`}`);
+    const t=g.lastChild;t.setAttribute('y',e?-22:y<50?34:-20);t.setAttribute('text-anchor',i===0&&X(k.x[0])<45?'start':i===4&&W-X(k.x[4])<45?'end':'middle');t.setAttribute('visibility',W>620||V.h===i?'visible':'hidden')})}
+
+/* ---- render ---- */
+const val=(id,v)=>{const e=$(id);if(document.activeElement!==e)e.value=v},list=a=>{const n=a.map(s=>s.name);const c=a.every((s,i)=>!i||s.index===a[i-1].index+1);return n.length>2&&c?`${n[0]} to ${n.at(-1)}`:n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):String(n[0])};
+const hx=(L,C,h)=>colorToHex(L,C,h,100,S.cs,S.il).hex,grad=(n,f)=>`linear-gradient(to right,${Array.from({length:n+1},(_,i)=>f(i/n)).join()})`;
+function draw(){build();
+  if(V.sur==='auto')root.removeAttribute('data-sur');else root.dataset.sur=V.sur;
+  const c=getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number),bg='#'+c.slice(0,3).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const a=main.filter(s=>wc(s.hex,bg)>=4.5).sort((x,y)=>(y.actualC??y.C)-(x.actualC??x.C))[0];
+  if(a){root.style.setProperty('--acc',a.hex);root.style.setProperty('--on',inkOn(a.hex))}else{root.style.removeProperty('--acc');root.style.removeProperty('--on')}
+  for(const k in R){const v=k==='n'?main.length:S[k];$('r-'+k).value=v;val('n-'+k,+v.toFixed(3));if('n d0 l0'.includes(k))$('r-'+k).disabled=$('n-'+k).disabled=prism()}
+  const pc=S.pk[1],t=(k,g)=>$('r-'+k).style.setProperty('--t',g);
+  t('hue',grad(18,x=>hx(.65,Math.max(pc,.1),x*360)));t('sat',grad(6,x=>hx(S.pk[0],pc*x*2,S.hue)));t('shift',grad(4,x=>hx(.6,Math.max(pc,.1),S.hue+(x-.5)*60)));t('d0',grad(5,x=>hx(.02+.43*x,0,0)));t('l0',grad(5,x=>hx(.7+.3*x,0,0)));
+  segs.forEach(f=>f());val('name',S.name);$('csN').textContent=CSN[S.cs];val('fmt',V.fmt);$('sur').value=V.sur;$('spN').textContent=SPN[S.sp];
+  const k=knots();val('hL',+k.x[V.h].toFixed(3));val('hC',+k.y[V.h].toFixed(3));$('hC').disabled=V.h%4===0;$('hL').disabled=V.h%4===0&&prism();
+  chart();
+  /* ramp, dark to light so it lines up with the chart */
+  const rp=$('ramp'),n=main.length;while(rp.children.length>n)rp.lastChild.remove();while(rp.children.length<n){const b=document.createElement('button');b.innerHTML='<b></b><span></span>';rp.append(b)}
+  const cw=rp.clientWidth/n;main.forEach((s,i)=>{const b=rp.children[n-1-i];b.dataset.i=i;b.style.background=s.hex;b.style.color=inkOn(s.hex);b.setAttribute('aria-pressed',i===V.i);b.setAttribute('aria-label',`${s.name}, ${s.hex}`);b.firstChild.textContent=cw>=25||i%2===0?s.name:'';b.lastChild.textContent=cw>=50?s.hex.slice(1).toUpperCase():s.pin?'Pin':''});
+  const s=main[V.i];$('rdN').textContent=s.name;$('rdH').textContent=s.hex.toUpperCase();$('rdO').textContent=okl(s.hex);
+  const cl2=main.filter(s=>s.clipped);const pi=main.find(s=>s.pin);$('gam').textContent=(pi?`Stop ${pi.name} is exactly ${S.pin.toUpperCase()}. `:'')+(cl2.length?`${cl2.length===1?'Stop':'Stops'} ${list(cl2)} past sRGB: ${S.comp===100?'pulled in to fit.':S.comp?'partly pulled in, then channels are clamped.':'channels are clamped, so hue can drift.'}`:'Every stop fits inside sRGB.');
+  $('hN').textContent=HN[V.h];val('pick',pi?S.pin:main[V.i].hex);
+  family();contrast();tokens()}
+let fk='';
+function family(){const box=$('fam'),key=S.fam.map(f=>f.k).join()+'|'+S.fam.length;
+  if(key!==fk){fk=key;box.innerHTML=S.fam.length?S.fam.map((f,i)=>`<div class="fr" data-f="${i}"><input type="text" id="fn${i}" maxlength="30" aria-label="Hue ${i+1} name" spellcheck="false" autocomplete="off"><div class="hu"><input type="range" id="fr${i}" min="0" max="360" aria-label="Hue ${i+1} angle"><input type="number" id="fh${i}" min="0" max="360" aria-label="Hue ${i+1} angle, value"></div><div class="st"></div><button aria-label="Remove hue ${i+1}" data-x="${i}">✕</button></div>`).join(''):'<p class="mute">No extra hues yet. Add one to see it on the same curve.</p>'}
+  const g=grad(18,x=>hx(.65,.16,x*360));S.fam.forEach((f,i)=>{val('fn'+i,f.name);$('fr'+i).value=f.hue;$('fr'+i).style.setProperty('--t',g);val('fh'+i,Math.round(f.hue));
+    box.children[i].querySelector('.st').innerHTML=[...fams[i]].reverse().map(s=>`<button data-c="${s.hex}" style="background:${s.hex};color:${inkOn(s.hex)}" aria-label="Copy ${esc(f.name)} ${s.name}, ${s.hex}" title="${s.name} ${s.hex}"></button>`).join('')})}
+$('fam').oninput=e=>{const r=e.target.closest('[data-f]'),f=S.fam[r.dataset.f];if(e.target.type==='text')f.name=e.target.value;else if(e.target.value!=='')f.hue=cl(+e.target.value,0,360);soon()};$('fam').onchange=commit;
+$('fam').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c)clip(b.dataset.c,'Copied '+b.dataset.c.toUpperCase());else{S.fam.splice(+b.dataset.x,1);fk='';draw();commit();$('addH').focus()}};
+$('addH').onclick=()=>{const h=[S.hue,...S.fam.filter(f=>f.k===1).map(f=>f.hue)].sort((a,b)=>a-b);let best=0,at=0;h.forEach((v,i)=>{const g=(i+1<h.length?h[i+1]:h[0]+360)-v;if(g>best){best=g;at=v+g/2}});at=Math.round(at%360);S.fam.push({name:'hue-'+at,hue:at,k:1});draw();commit()};
+$('addN').onclick=()=>{S.fam.push({name:'neutral',hue:S.hue,k:.08});draw();commit()};
+function contrast(){const bs=$('bg');bs.innerHTML='<option value="w">White</option><option value="b">Black</option>'+main.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');bs.value=V.bg;
+  const b=V.bg==='w'?'#ffffff':V.bg==='b'?'#000000':main[V.bg].hex,bn=V.bg==='w'?'white':V.bg==='b'?'black':main[V.bg].name,ap=V.cm==='apca',T=ap?[75,45]:[4.5,3],r=main.map(s=>con(s.hex,b)),body=main.filter((s,i)=>r[i]>=T[0]),big=main.filter((s,i)=>r[i]>=T[1]&&r[i]<T[0]);
+  $('find').textContent=body.length||big.length?`On ${bn}, ${body.length?`${body.length>1?'stops':'stop'} ${list(body)} ${body.length>1?'work':'works'} for body text`:'no stop works for body text'}${big.length?`, and ${list(big)} ${big.length>1?'work':'works'} for large text and icons only`:''}.`:`Nothing in this ramp is readable on ${bn}. Pick a lighter or darker background.`;
+  $('ct').innerHTML=main.map((s,i)=>{const l=r[i]>=T[0]?'Body text':r[i]>=T[1]?'Large only':'Fails';return`<div class="${l==='Fails'?'fail':''}"><div class="a" style="background:${b};color:${s.hex}">Aa</div><div class="b"><span>${s.name}</span><span>${ap?'Lc '+Math.round(r[i]):(Math.floor(r[i]*10)/10).toFixed(1)}</span></div><div class="c">${l}</div></div>`}).join('')}
+$('bg').onchange=e=>{V.bg=e.target.value;draw();save()};
+let text='';function tokens(){const used={},slug=s=>{let b=s.trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'')||'ramp',n=b,i=2;while(used[n])n=b+'-'+i++;used[n]=1;return n};
+  const all=[{n:slug(S.name),s:main},...(V.scope==='all'?S.fam.map((f,i)=>({n:slug(f.name),s:fams[i]})):[])],v=s=>V.val==='hex'?s.hex:okl(s.hex),F=V.fmt,L=(f,j='\n')=>all.map(r=>r.s.map(s=>f(r.n,s)).join('\n')).join(j);
+  text=F==='css'?`:root {\n${L((n,s)=>`  --${n}-${s.name}: ${v(s)};`,'\n\n')}\n}`:F==='tw4'?`@theme {\n${L((n,s)=>`  --color-${n}-${s.name}: ${v(s)};`,'\n\n')}\n}`:F==='tw3'?`// theme.extend.colors\n{\n${all.map(r=>`  '${r.n}': {\n${r.s.map(s=>`    '${s.name}': '${v(s)}',`).join('\n')}\n  },`).join('\n')}\n}`:F==='scss'?all.map(r=>`$${r.n}: (\n${r.s.map(s=>`  "${s.name}": ${v(s)},`).join('\n')}\n);`).join('\n\n'):F==='json'?JSON.stringify(Object.fromEntries(all.map(r=>[r.n,Object.fromEntries(r.s.map(s=>[s.name,v(s)]))])),null,2):all.map(r=>(all.length>1?r.n+'\n':'')+r.s.map(v).join('\n')).join('\n\n');
+  if($('out').textContent!==text)$('out').textContent=text;const c=all.length*main.length;$('exN').textContent=`${c} tokens from ${all.length} ${all.length>1?'ramps':'ramp'}.`;tokens.c=c}
+$('fmt').onchange=e=>{V.fmt=e.target.value;draw();save()};
+$('copyB').onclick=$('copyTop').onclick=()=>clip(text,`Copied ${tokens.c} tokens as ${$('fmt').selectedOptions[0].text}`);
+$('ramp').onclick=e=>{const b=e.target.closest('button');if(!b)return;V.i=+b.dataset.i;draw();save();clip(main[V.i].hex,'Copied '+main[V.i].hex.toUpperCase())};
+$('cpH').onclick=()=>clip(main[V.i].hex.toUpperCase(),'Copied '+main[V.i].hex.toUpperCase());$('cpO').onclick=()=>clip(okl(main[V.i].hex),'Copied '+okl(main[V.i].hex));
+$('name').oninput=e=>{S.name=e.target.value;soon()};$('name').onchange=commit;
+function match(raw){let h=raw.trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=h.replace(/./g,'$&$&');if(!/^[0-9a-f]{6}$/i.test(h)){toast('Enter 3 or 6 hex digits, such as #3B67D7.');return}
+  const c=toLCH('#'+h),pL=cl(c.L,S.dark+.06,S.light-.06);S.cs='oklch';S.il='d65';S.pin='#'+h.toLowerCase();if(c.C>.002)S.hue=Math.round(c.h*10)/10;S.sat=1;S.q=1;S.pk=[pL,c.C];S.lk=[S.dark+(pL-S.dark)*.38,c.C*.66];S.rk=[pL+(S.light-pL)*.57,c.C*.6];$('hex').value='#'+h.toUpperCase();draw();V.i=main.findIndex(s=>s.pin);draw();commit()}
+$('match').onclick=()=>match($('hex').value);$('hex').onkeydown=e=>{if(e.key==='Enter')match(e.target.value)};$('pick').onchange=e=>match(e.target.value);
+$('undo').onclick=()=>go(past,next);$('redo').onclick=()=>go(next,past);$('reset').onclick=()=>{S=copy(DEF);$('hex').value='';draw();commit();toast('Reset. Undo brings your ramp back.')};
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!/text|number/.test(e.target.type)){e.preventDefault();e.shiftKey?go(next,past):go(past,next)}});
+
+function start(){let d=null;try{d=JSON.parse(localStorage.getItem('oklch-ramp-studio'))}catch(e){}
+  if(d?.S){S={...copy(DEF),...d.S};V={...V,...d.V}}last=JSON.stringify(S);btns();draw();
+  const ro=new ResizeObserver(soon);ro.observe($('chart'));const mo=new MutationObserver(soon);mo.observe(root,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',soon);document.fonts?.ready.then(soon)}
+start();
+}</script>
+</body></html>

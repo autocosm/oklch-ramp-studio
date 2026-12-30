@@ -15,59 +15,61 @@ The interaction model is inspired by digital audio tools: the chroma curve behav
 
 Open [index.html](index.html) in a modern browser. There is no build step, no server, and no runtime dependency setup.
 
-Click any swatch to copy its hex value. Use the export buttons to copy the full ramp in your preferred format.
+Click any swatch to copy its hex value. Use **Copy tokens** to copy the ramp, or the whole color family, in your preferred format. Your work is saved in the browser, with undo, redo and reset.
 
 ## What it does
 
 - Generates ramps in **OKLCH** by default, with support for **SRLCH**, **CIELCH**, **LCHUV**, **JzCzHz**, and **Munsell**
-- Lets you shape chroma with an interactive curve editor
+- Applies a **D50**, **D65** or **D75** illuminant to any of those spaces
+- Lets you shape chroma directly on top of the sRGB gamut for the current hue
+- Matches a brand hex exactly and keeps it as one of the stops
 - Supports lightness spacing modes for different ramp behaviors
 - Offers gamut compression controls for handling out-of-sRGB colors
-- Includes optional contrast checking with **WCAG** or **APCA**
-- Can preview a full multi-hue color system using the same curve settings
+- Checks contrast between stops with **WCAG 2** or **APCA**
+- Builds and exports a family of hues from the same curve
 
 ## Main controls
 
-### Chroma curve
+The chart and ramp stay in view while you adjust the controls beneath them, so you can watch the curve respond to every change.
 
-The curve editor is the main control surface. It defines how chroma rises from dark tones, peaks in the midrange, and falls back toward light tones. You can drag the five control points directly or adjust them through the node controls.
+### Chart
+
+The colored shape is the sRGB gamut for the current hue: lightness runs left to right, chroma runs bottom to top, and empty space is outside sRGB. Drag the five handles to shape the curve, or focus one and use the arrow keys (hold Shift for larger moves). Each stop is marked on the chart and joined to its swatch. A dashed line shows how far a stop was pulled in to fit sRGB.
 
 If you come from audio software, this will feel familiar: you are shaping a color response curve the way you might sculpt an EQ contour, deciding where the ramp stays restrained and where it blooms.
 
-### Hue and saturation
+### Color
 
+- **Match** (in the header) takes a brand hex, sets hue and peak, and keeps your exact color as a stop. The match is exact only in OKLCH under D65, so changing either one releases it.
+- **Color space** and **Illuminant** (D50 Warm, D65 Normal, D75 Cool) switch the model behind the ramp while keeping your settings. For most web and product work, **OKLCH** with **D65** is the best default.
 - **Hue** sets the base hue angle
 - **Saturation** scales the full chroma curve up or down
-- **Hue Shift** rotates hue across the ramp so shadows and highlights can drift slightly
-- **Smoothing** enforces a cleaner single-peak chroma shape when gamut limits create uneven clipping
-
-### Color space and illuminant
-
-You can switch between supported color spaces and preview the ramp under different reference illuminants. For most web and product work, **OKLCH** with **D65** is the best default.
+- **Hue shift** rotates hue across the ramp so shadows and highlights can drift slightly
+- **Compression** controls how much out-of-sRGB chroma is removed: at 100% each color is brought exactly to the gamut edge, and at lower values the channels are clamped, which can shift lightness and hue
 
 If you want background on the available color spaces, use [docs/colorspaces.md](docs/colorspaces.md).
 
-### Lightness and spacing
+### Stops
 
-- **Steps** sets how many stops the ramp contains
-- **Dark Step** and **Light Step** define the ramp endpoints
-- **L Spacing** controls how intermediate lightness values are distributed
+- **Count**, **Darkest** and **Lightest** define the ramp
+- **Spacing** controls how intermediate lightness values are distributed
+- **Names** are 50 to 950, or 1, 2, 3. Eleven stops use the conventional 50, 100, 200 … 900, 950.
 
 The available spacing modes are:
 
-- **Linear** for even step placement
-- **Parabolic** for more detail near the ends
-- **Adjusted** for a more perceptual distribution
+- **Even** for equal lightness steps
+- **Ends** for more detail near black and white
+- **Adjust** for a more perceptual distribution
 - **Arc** for spacing that follows the curve shape
-- **Prism** for a fixed 21-step scale
+- **Prism** for a fixed 21-stop scale
 
-### Gamut handling
+### Curve
 
-Some requested colors fall outside sRGB. The **Compression** slider controls how aggressively the tool pulls those colors back into gamut, from harder clipping at the low end to stronger hue-and-lightness-preserving chroma reduction at the high end. In audio terms, it behaves a little like a compressor threshold and ratio combined: it tamps down overshoots instead of forcing the whole ramp to flatten.
+Presets give a starting shape. Select a handle to type exact lightness and chroma, use **Sharpness** to narrow or widen the shoulders, and turn on **Smoothing** for a cleaner single-peak shape when gamut limits clip unevenly.
 
-## Color system view
+## Family
 
-The optional Color System View lets you preview the current ramp alongside additional hues that share the same settings. This is useful when building a coordinated palette rather than a single ramp.
+Add hues that share the main ramp's curve, name them, and copy them all together. **Add neutral** creates a low-chroma ramp from the same settings.
 
 <figure>
   <img src="samples/okLCH_saturations.png" alt="Saturation comparison — three levels per hue across the full Color System View">
@@ -76,13 +78,14 @@ The optional Color System View lets you preview the current ramp alongside addit
 
 ## Output
 
-The tool can export:
+The tool can export the main ramp or the whole family, as hex or `oklch()` values, in these formats:
 
 - CSS custom properties
-- JSON
+- Tailwind 4 theme variables
+- Tailwind 3 config objects
 - SCSS maps
-- Tailwind-style config objects
-- Plain newline-separated hex values
+- JSON
+- A plain list
 
 ## Documentation
 
@@ -97,13 +100,13 @@ Requires a modern browser with:
 
 - Canvas 2D API
 - Clipboard API
-- support for the CSS `oklch()` color function used in the hue slider track
+- support for the CSS `light-dark()` color function
 
 The generated hex output is standard sRGB and is safe to use anywhere hex colors are accepted.
 
 ## File structure
 
-The app is self-contained:
+The app is a single file. It loads the [Excon](https://www.fontshare.com/fonts/excon) typeface from the Fontshare API and falls back to Helvetica or Arial offline:
 
 ```text
 index.html
