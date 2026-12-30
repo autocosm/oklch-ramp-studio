@@ -30,6 +30,8 @@ Click any swatch to copy its hex value. Use **Copy tokens** to copy the ramp, or
 
 ## Main controls
 
+The chart and ramp stay in view while you adjust the controls beneath them, so you can watch the curve respond to every change.
+
 ### Chart
 
 The colored shape is the sRGB gamut for the current hue: lightness runs left to right, chroma runs bottom to top, and empty space is outside sRGB. Drag the five handles to shape the curve, or focus one and use the arrow keys (hold Shift for larger moves). Each stop is marked on the chart and joined to its swatch. A dashed line shows how far a stop was pulled in to fit sRGB.
@@ -38,35 +40,32 @@ If you come from audio software, this will feel familiar: you are shaping a colo
 
 ### Color
 
-- **Start from a brand hex** sets hue and peak, and keeps your exact color as a stop. The match is exact only in OKLCH under D65, so changing either one releases it.
-- **Color space** and **Illuminant** switch the model behind the ramp while keeping your settings. For most web and product work, **OKLCH** with **D65** is the best default.
+- **Match** (in the header) takes a brand hex, sets hue and peak, and keeps your exact color as a stop. The match is exact only in OKLCH under D65, so changing either one releases it.
+- **Color space** and **Illuminant** (D50 Warm, D65 Normal, D75 Cool) switch the model behind the ramp while keeping your settings. For most web and product work, **OKLCH** with **D65** is the best default.
 - **Hue** sets the base hue angle
 - **Saturation** scales the full chroma curve up or down
 - **Hue shift** rotates hue across the ramp so shadows and highlights can drift slightly
+- **Compression** controls how much out-of-sRGB chroma is removed: at 100% each color is brought exactly to the gamut edge, and at lower values the channels are clamped, which can shift lightness and hue
 
 If you want background on the available color spaces, use [docs/colorspaces.md](docs/colorspaces.md).
 
 ### Stops
 
-- **Number of stops**, **Darkest stop** and **Lightest stop** define the ramp
-- **Lightness spacing** controls how intermediate lightness values are distributed
-- **Stop names** are 50 to 950, or 1, 2, 3. Eleven stops use the conventional 50, 100, 200 … 900, 950.
+- **Count**, **Darkest** and **Lightest** define the ramp
+- **Spacing** controls how intermediate lightness values are distributed
+- **Names** are 50 to 950, or 1, 2, 3. Eleven stops use the conventional 50, 100, 200 … 900, 950.
 
 The available spacing modes are:
 
 - **Even** for equal lightness steps
 - **Ends** for more detail near black and white
-- **Adjusted** for a more perceptual distribution
+- **Adjust** for a more perceptual distribution
 - **Arc** for spacing that follows the curve shape
 - **Prism** for a fixed 21-stop scale
 
 ### Curve
 
-Presets give a starting shape. Select a handle to type exact lightness and chroma, and use **Peak sharpness** to narrow or widen the shoulders.
-
-### Gamut
-
-Some requested colors fall outside sRGB. **Gamut compression** controls how much of the excess chroma is removed: at 100% each color is brought exactly to the gamut edge, and at lower values the channels are clamped, which can shift lightness and hue. **Smooth uneven clipping** enforces a cleaner single-peak chroma shape when gamut limits clip unevenly.
+Presets give a starting shape. Select a handle to type exact lightness and chroma, use **Sharpness** to narrow or widen the shoulders, and turn on **Smoothing** for a cleaner single-peak shape when gamut limits clip unevenly.
 
 ## Family
 
@@ -107,7 +106,7 @@ The generated hex output is standard sRGB and is safe to use anywhere hex colors
 
 ## File structure
 
-The app is self-contained:
+The app is a single file. It loads the [Excon](https://www.fontshare.com/fonts/excon) typeface from the Fontshare API and falls back to Helvetica or Arial offline:
 
 ```text
 index.html

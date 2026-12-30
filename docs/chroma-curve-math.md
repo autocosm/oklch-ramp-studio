@@ -152,7 +152,7 @@ When the **Smooth** toggle is on, a `[0.25, 0.5, 0.25]` Gaussian kernel is appli
 
 | Function | ~Line |
 |----------|-------|
-| `buildMonotoneCubicSpline()` | 527 |
-| `chromaCurve()` | 559 |
-| `compressGamutMap()` | 495 |
-| Smooth/monotone post-pass | 660 |
+| `buildMonotoneCubicSpline()` | 524 |
+| `chromaCurve()` | 556 |
+| `compressGamutMap()` | 492 |
+| Smooth/monotone post-pass | 657 |

@@ -3,7 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>okLCh Ramp Studio</title>
 <meta name="description" content="Build perceptually uniform color ramps on top of the real sRGB gamut, across six color spaces and three illuminants, and copy them as design tokens.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap">
+<link rel="preconnect" href="https://api.fontshare.com"><link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=excon@400,500,700&display=swap">
 <style>
 /* Neutral surround, no brand hue: the only colour on the page is the user's. --acc is set from the ramp. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1e1e1e);--ink:light-dark(#141414,#f4f4f4);--mute:light-dark(#575757,#b8b8b8);--line:light-dark(#d2d2d2,#474747);--well:light-dark(#efefef,#2b2b2b);--acc:var(--ink);--on:var(--bg)}
@@ -11,74 +12,87 @@
 :root[data-sur=light]{color-scheme:light}:root[data-sur=dark]{color-scheme:dark}
 :root[data-sur=grey]{color-scheme:light;--bg:#8e8e8e;--ink:#000;--mute:#161616;--line:#6c6c6c;--well:#a2a2a2}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
-h1,h2,h3,p{margin:0}h2{font-size:24px;font-weight:650;line-height:1.15;font-stretch:92%}h3{font-size:17px;font-weight:650}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Excon,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:24px;font-weight:700;line-height:1.15;}h3{font-size:17px;font-weight:700}
 .wrap{max-width:1240px;margin:auto;padding-inline:16px}.mute{color:var(--mute)}.sm{font-size:14px}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:none;border-radius:3px;cursor:pointer}
 button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
-button.main{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+button.main{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
 input[type=text],input[type=number],select{height:44px;border:1px solid var(--line);border-radius:3px;background:var(--bg);padding:0 10px;width:100%}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.seg{border:0;margin:0;padding:0}.seg legend{padding:0 0 6px;font-size:15px}.seg>div{display:flex;background:var(--well);border-radius:3px;padding:2px}
+.seg{display:grid;gap:6px}.seg>b{font-weight:400;font-size:15px}.seg>div{display:flex;background:var(--well);border-radius:3px;padding:2px}
 .seg label{flex:1 1 auto;position:relative;text-align:center;cursor:pointer}.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.seg span{display:grid;place-items:center;min-height:42px;padding:0 6px;font-size:14px;font-stretch:88%;border-radius:2px;white-space:nowrap}
-.seg :checked+span{background:var(--ink);color:var(--bg);font-weight:600}.seg :focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}.seg :disabled+span{opacity:.4}
+.seg span{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 4px;font-size:13px;border-radius:2px;white-space:nowrap}.seg small{font-size:13px;font-weight:400;opacity:.8}
+.seg :checked+span{background:var(--ink);color:var(--bg);font-weight:700}.seg :focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}.seg :disabled+span{opacity:.4}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
 <style>
-header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding-block:14px}
-h1{font-size:clamp(24px,3vw,32px);font-weight:700;font-stretch:84%;line-height:1.05;letter-spacing:-.01em;margin-right:auto}
-#sur{width:112px}
-@media(max-width:760px){h1{flex:1 1 auto}header .main{order:-1}h1{order:-2}header button:not(.main){flex:1 1 60px;padding:0 6px}#sur{flex:1 1 104px;order:2}}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:8px}
+h1{font-size:22px;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
+header button,header input[type=text],header select{height:36px;min-height:36px;font-size:14px}header button{padding:0 10px}
+#name{width:130px}#sur{width:96px;padding:0 6px}.hexin{display:flex;gap:4px}#hex{width:100px}.hexin input[type=color]{width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:3px;background:none}
+@media(max-width:760px){h1{order:-2}#copyTop{order:-1}#name{flex:1 1 110px}.hexin{flex:2 1 200px}#hex{flex:1}.hist{flex:1 1 100%;display:flex;gap:8px}.hist>*{flex:1}#sur{width:auto}header button,header input[type=text],header select,.hexin input[type=color]{height:40px;min-height:40px}}
+@media(min-width:761px){.hist{display:contents}}
 </style>
 <header><div class="wrap">
   <h1>okLCh Ramp Studio</h1>
-  <select id="sur" aria-label="Surround behind the colors"><option value="auto">Auto</option><option value="light">On white</option><option value="grey">On gray</option><option value="dark">On dark</option></select>
-  <button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Reset</button>
+  <input type="text" id="name" aria-label="Ramp name" maxlength="30" autocomplete="off" spellcheck="false">
+  <div class="hexin" role="group" aria-label="Match a brand color"><input type="color" id="pick" aria-label="Pick a brand color"><input type="text" id="hex" aria-label="Brand hex" placeholder="Brand hex" autocomplete="off" spellcheck="false"><button id="match">Match</button></div>
+  <div class="hist"><select id="sur" aria-label="Surround behind the colors"><option value="auto">Auto</option><option value="light">On white</option><option value="grey">On gray</option><option value="dark">On dark</option></select>
+  <button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Reset</button></div>
   <button class="main" id="copyTop">Copy tokens</button>
 </div></header>
 
 <style>
-#work{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:8px 40px;align-items:start;padding-block:6px 20px}
-#chart{position:relative;height:clamp(300px,38vw,470px);margin-bottom:0}
+/* Everything that shapes the curve fits in one view with the curve. The chart takes the height the controls leave, and stays pinned when they scroll. */
+#stage{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:2px}
+#chart{position:relative;height:clamp(200px,calc(100dvh - 432px),460px)}
 #chart canvas,#chart svg{position:absolute;inset:0;width:100%;height:100%;display:block}#chart svg{overflow:visible;touch-action:pan-y}
 #chart text{font-size:13px;fill:var(--mute)}
 .h{cursor:grab;touch-action:none;outline:none}.h.on{cursor:grabbing}.h .hit{fill:transparent}.h .dot{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}
-.h.sel .dot{fill:var(--ink)}.h:focus-visible .hit{stroke:var(--ink);stroke-width:2.5}.h text{fill:var(--ink)!important;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.h.sel .dot{fill:var(--ink)}.h:focus-visible .hit{stroke:var(--ink);stroke-width:2.5}.h text{fill:var(--ink)!important;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
 .h.off{pointer-events:none;opacity:.45}
-#ramp{position:sticky;top:0;display:flex;height:104px;background:var(--bg);z-index:5}
-#ramp button{flex:1;border:0;border-radius:0;padding:10px 4px;min-height:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;position:relative;font-size:13px;line-height:1.2;font-stretch:72%}
-#ramp b{font-size:15px;font-weight:650}#ramp button[aria-pressed=true]::after{content:"";position:absolute;inset:3px;border:2px solid currentColor;border-radius:2px}
+#ramp{display:flex;height:58px}
+#ramp button{flex:1;border:0;border-radius:0;padding:0 2px;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;position:relative;font-size:13px;line-height:1.2;}
+#ramp b{font-size:15px;font-weight:700}#ramp button[aria-pressed=true]::after{content:"";position:absolute;inset:3px;border:2px solid currentColor;border-radius:2px}
 #ramp button:focus-visible{outline-offset:-5px;outline-color:currentColor}
-#read{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:14px 0 10px}
-#read strong{font-size:30px;font-weight:650;font-stretch:80%;line-height:1.1}
-#gam{padding:10px 0 0;border-top:1px solid var(--line)}
-#rail section{padding-bottom:22px;margin-bottom:20px;border-bottom:1px solid var(--line);display:grid;gap:14px}#rail section:last-child{border:0;margin:0}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:0 12px;align-items:center}.row label{font-size:15px}.row input[type=number]{height:36px;text-align:right;padding:0 8px;-moz-appearance:textfield}
-.row input::-webkit-inner-spin-button{-webkit-appearance:none}
-.row input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;--t:var(--well)}
-input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:2px;background:var(--t);box-shadow:inset 0 0 0 1px var(--line)}
-input[type=range]::-moz-range-track{height:14px;border-radius:2px;background:var(--t)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:30px;margin-top:-8px;border-radius:3px;background:var(--bg);border:3px solid var(--ink)}
-input[type=range]::-moz-range-thumb{width:8px;height:24px;border-radius:3px;background:var(--bg);border:3px solid var(--ink)}
+#read{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line)}
+#read button{min-height:30px;padding:0 10px;font-size:13px}#read strong{font-size:18px}#gam{margin-left:auto;font-size:13px;text-align:right}
+#rail{display:grid;grid-template-columns:1.34fr 1fr 1fr;gap:0 28px;padding:10px 0 20px;--rh:30px}
+#rail section{display:grid;gap:4px;align-content:start}.ch{display:flex;gap:10px;align-items:baseline;min-height:22px}.ch h2{font-size:15px}.ch p{font-size:13px;color:var(--mute);line-height:1.2}
+.row,#rail .seg{display:grid;grid-template-columns:88px minmax(0,1fr) 54px;gap:0 10px;align-items:center;min-height:var(--rh)}#rail .seg{grid-template-columns:88px minmax(0,1fr)}
+.row label,#rail .seg>b{font-size:13px;line-height:1.15}.row input[type=number]{height:26px;font-size:13px;text-align:right;padding:0 6px;-moz-appearance:textfield}
+#rail .seg span{min-height:calc(var(--rh) - 6px)}.row input::-webkit-inner-spin-button{-webkit-appearance:none}
+.row input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:var(--rh);margin:0;background:none;cursor:pointer;--t:var(--well)}.row input[type=range]{order:1}.row input[type=number]{order:2}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:2px;background:var(--t);box-shadow:inset 0 0 0 1px var(--line)}
+input[type=range]::-moz-range-track{height:10px;border-radius:2px;background:var(--t)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:22px;margin-top:-6px;border-radius:3px;background:var(--bg);border:3px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:6px;height:16px;border-radius:3px;background:var(--bg);border:3px solid var(--ink)}
 input:disabled{opacity:.4}
-.hexin{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px}.hexin input[type=color]{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:3px;background:none}
-#cs .seg>div{display:grid;grid-template-columns:repeat(3,1fr)}#csN,#ilN{margin-top:-6px}#pre{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pre button{padding:0 4px;font-size:14px;font-stretch:88%}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fld{display:grid;gap:6px;font-size:15px}
-@media(max-width:940px){#work{display:flex;flex-direction:column;align-items:stretch;gap:0}#stage{display:contents}#rail{order:1}#famS,#conS{order:2}#ramp{margin-inline:-16px;height:84px;flex:none}#rail{border-top:1px solid var(--line);margin-top:18px;padding-top:20px}
-#read{grid-template-columns:auto minmax(0,1fr) auto}#cpO{display:none}}
+#pre,#hf{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:var(--rh);align-items:center}#pre button{padding:0 2px;font-size:13px;min-height:calc(var(--rh) - 4px)}
+#hf{grid-template-columns:88px auto 1fr auto 1fr;gap:8px;font-size:13px}#hf input{height:26px;font-size:13px;padding:0 6px}.fld{display:grid;gap:6px;font-size:15px}
+@media(max-width:1100px){#rail{grid-template-columns:1fr 1fr;gap:14px 24px}#rail section:first-child{grid-row:span 2}#cs .seg>div{display:grid;grid-template-columns:repeat(3,1fr)}#chart{height:clamp(190px,34dvh,360px)}#gam{flex:1 1 100%;margin:0;text-align:left}}
+@media(max-width:700px){#rail{grid-template-columns:minmax(0,1fr);--rh:38px;gap:16px}#rail section:first-child{grid-row:auto}#chart{height:clamp(180px,27dvh,250px)}#ramp{margin-inline:-16px;height:38px}#read button{min-height:36px}#cpO,#rdO{display:none}#cpH{margin-left:auto}.row input[type=number],#hf input{height:34px;font-size:16px}#gam{line-height:1.3}#stage{margin-inline:-16px;padding-inline:16px}}
+@media(max-height:480px){#stage{position:static}}
 </style>
 <main class="wrap">
 <div id="work">
   <div id="stage">
     <div id="chart"><canvas id="cv" aria-hidden="true"></canvas><svg id="sv" role="group" aria-label="Chroma curve. Five handles, moved by dragging or with the arrow keys."><g id="grid"></g><path id="c1" fill="none" stroke="var(--bg)" stroke-width="5.5"/><path id="c2" fill="none" stroke="var(--ink)" stroke-width="2.25"/><g id="stops"></g><g id="hs"></g></svg></div>
     <div id="ramp" role="group" aria-label="Ramp stops. Select one to copy its hex."></div>
-    <div id="read"><strong id="rdN"></strong><div><div id="rdH" style="font-weight:600"></div><div id="rdO" class="mute sm"></div></div><button id="cpH">Copy hex</button><button id="cpO">Copy oklch</button></div>
-    <p id="gam" class="sm" role="status"></p>
+    <div id="read"><strong id="rdN"></strong><b id="rdH"></b><span id="rdO" class="mute"></span><button id="cpH">Copy hex</button><button id="cpO">Copy oklch</button><p id="gam" role="status"></p></div>
+  </div>
+  <div id="rail">
+    <section><div class="ch"><h2>Color</h2><p id="csN"></p></div><div id="cs"></div><div id="il"></div><div id="r1"></div></section>
+    <section><div class="ch"><h2>Stops</h2><p id="spN"></p></div><div id="r3"></div><div id="sp"></div><div id="nm"></div></section>
+    <section><div class="ch"><h2>Curve</h2><p>Drag the handles, or start here</p></div><div id="pre" role="group" aria-label="Curve presets"></div><div id="hsel"></div><div id="hf"></div><div id="r2"></div><div id="sm"></div></section>
+  </div>
+</div>
+
 <style>
-.band{border-top:1px solid var(--line);padding:28px 0 32px}#famS{margin-top:22px}.hd{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:18px}.hd>div:first-child{flex:1 1 320px}.hd p{max-width:62ch;margin-top:4px}
+.band{border-top:1px solid var(--line);padding:28px 0 32px}.hd{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-bottom:18px}.hd>div:first-child{flex:1 1 320px}.hd p{max-width:62ch;margin-top:4px}
 .fr{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr) 44px;gap:8px 14px;align-items:center;margin-bottom:20px}
 .fr .st{display:flex;height:48px;grid-column:1/-1;order:4}.fr .st button{flex:1;border:0;border-radius:0;padding:0;min-height:0}.fr .st button:focus-visible{outline-offset:-4px}
 .fr .hu{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:10px;align-items:center}.fr .hu input[type=number]{padding:0 6px;text-align:right}
@@ -88,37 +102,20 @@ input:disabled{opacity:.4}
 <section class="band" id="famS"><div class="hd"><div><h2>Family</h2><p class="mute">Every hue follows the curve above, and every row is included in the tokens you copy.</p></div><button id="addH">Add hue</button><button id="addN">Add neutral</button></div><div id="fam"></div></section>
 
 <style>
-#ct{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:16px 8px;margin-top:18px}#ct .a{height:72px;display:grid;place-items:center;font-size:32px;font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
-#ct .b{display:flex;justify-content:space-between;padding-top:6px;font-weight:600;font-size:15px}#ct .c{font-size:14px}#ct .fail{color:var(--mute)}#ct .fail .b{font-weight:400}
+#ct{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:16px 8px;margin-top:18px}#ct .a{height:72px;display:grid;place-items:center;font-size:32px;font-weight:700;box-shadow:inset 0 0 0 1px var(--line)}
+#ct .b{display:flex;justify-content:space-between;padding-top:6px;font-weight:700;font-size:15px}#ct .c{font-size:14px}#ct .fail{color:var(--mute)}#ct .fail .b{font-weight:400}
 #find{font-size:20px;line-height:1.3;max-width:60ch;font-weight:500}.hd>.ctl{flex:0 1 390px}.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.ctl>*{flex:1 1 150px}
 @media(max-width:940px){#ct{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}
 @media(max-width:600px){.hd>.ctl{flex:1 1 100%}.ctl>*{flex:1 1 140px}}
 </style>
 <section class="band" id="conS"><div class="hd"><div><h2>Contrast</h2></div><div class="ctl"><label class="fld" for="bg">Background<select id="bg"></select></label><div id="cm"></div></div></div><p id="find"></p><div id="ct"></div></section>
 
-  </div>
-  <div id="rail">
-    <section><h2>Color</h2>
-      <label class="fld" for="name">Ramp name<input type="text" id="name" maxlength="30" autocomplete="off" spellcheck="false"></label>
-      <div class="fld"><label for="hex">Start from a brand hex</label><div class="hexin"><input type="color" id="pick" aria-label="Pick a brand color"><input type="text" id="hex" placeholder="#3B67D7" autocomplete="off" spellcheck="false"><button id="match">Match</button></div><span id="pinNote" class="mute sm" role="status"></span></div>
-      <div id="cs"></div><p id="csN" class="mute sm"></p>
-      <div id="il"></div><p id="ilN" class="mute sm"></p>
-      <div id="r1" style="display:grid;gap:6px"></div>
-    </section>
-    <section><h2>Stops</h2><div id="r3" style="display:grid;gap:6px"></div><div id="sp"></div><p id="spN" class="mute sm"></p><div id="nm"></div></section>
-    <section><h2>Curve</h2>
-      <div id="pre" role="group" aria-label="Curve presets"></div>
-      <div id="hsel"></div><div id="hf" class="two"></div><div id="r2" style="display:grid;gap:6px"></div>
-    </section>
-    <section><h2>Gamut</h2><div id="r4"></div><div id="sm"></div></section>
-  </div>
-</div>
 
 <style>
 #ex{display:grid;grid-template-columns:328px minmax(0,1fr);gap:24px 40px}#ex .o{display:grid;gap:14px;align-content:start}
 pre{margin:0;background:var(--well);padding:16px;height:340px;overflow:auto;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;border-radius:3px;white-space:pre}
 @media(max-width:940px){#ex{grid-template-columns:minmax(0,1fr)}}
-#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:3px;font-weight:600;transition:transform .18s;z-index:20;white-space:nowrap;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:3px;font-weight:700;transition:transform .18s;z-index:20;white-space:nowrap;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
 </style>
 <section class="band"><div class="hd"><div><h2>Tokens</h2><p class="mute" id="exN"></p></div></div>
 <div id="ex"><div class="o"><label class="fld" for="fmt">Format<select id="fmt"><option value="css">CSS variables</option><option value="tw4">Tailwind 4 theme</option><option value="tw3">Tailwind 3 config</option><option value="scss">SCSS maps</option><option value="json">JSON</option><option value="hex">Plain list</option></select></label><div id="scope"></div><div id="val"></div><button class="main" id="copyB">Copy tokens</button></div><pre id="out" tabindex="0" aria-label="Token output"></pre></div></section>
@@ -750,34 +747,33 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 async function clip(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?msg:'Copying is blocked here. Select the text in Tokens instead.')}}
 
 /* ---- control builders ---- */
-const R={hue:['Hue',0,360,1],sat:['Saturation',0,2,.01],shift:['Hue shift, light to dark',-30,30,.5],q:['Peak sharpness',.5,4,.05],n:['Number of stops',3,21,1],d0:['Darkest stop',.02,.45,.005],l0:['Lightest stop',.7,1,.005],comp:['Gamut compression, %',0,100,1]};
+const R={hue:['Hue',0,360,1],sat:['Saturation',0,2,.01],shift:['Hue shift',-30,30,.5],q:['Sharpness',.5,4,.05],n:['Count',3,21,1],d0:['Darkest',.02,.45,.005],l0:['Lightest',.7,1,.005],comp:['Compression',0,100,1]};
 function rows(into,keys){$(into).innerHTML=keys.map(k=>{const[l,a,b,s]=R[k];return`<div class="row"><label for="r-${k}">${l}</label><input type="number" id="n-${k}" min="${a}" max="${b}" step="${s}" aria-label="${l}, value"><input type="range" id="r-${k}" min="${a}" max="${b}" step="${s}"></div>`}).join('');
   keys.forEach(k=>{const[,a,b]=R[k],set=v=>{S[k]=v;if(k==='hue')S.pin=null;soon()};
     $('r-'+k).oninput=e=>set(+e.target.value);$('r-'+k).onchange=commit;
     $('n-'+k).oninput=e=>{const v=+e.target.value;if(e.target.value!==''&&v>=a&&v<=b)set(k==='n'?Math.round(v):v)};
     $('n-'+k).onchange=e=>{if(e.target.value!=='')set(cl(k==='n'?Math.round(+e.target.value):+e.target.value,a,b));e.target.blur();soon();commit()}})}
-function seg(id,legend,opts,get,set){$(id).innerHTML=`<fieldset class="seg"><legend>${legend}</legend><div>${opts.map(([v,t])=>`<label><input type="radio" name="${id}" id="${id}-${v}" value="${v}"><span>${t}</span></label>`).join('')}</div></fieldset>`;
+function seg(id,legend,opts,get,set){$(id).innerHTML=`<div class="seg" role="radiogroup" aria-labelledby="${id}-t"><b id="${id}-t">${legend}</b><div>${opts.map(([v,t])=>`<label><input type="radio" name="${id}" id="${id}-${v}" value="${v}"><span>${t}</span></label>`).join('')}</div></div>`;
   $(id).onchange=e=>{set(e.target.value);draw();commit()};segs.push(()=>{const e=$(id+'-'+get());if(e)e.checked=true})}
 const segs=[];
-rows('r1',['hue','sat','shift']);rows('r2',['q']);rows('r3',['n','d0','l0']);rows('r4',['comp']);
-seg('hsel','Selected handle',[[0,'Black'],[1,'Dark'],[2,'Peak'],[3,'Light'],[4,'White']],()=>V.h,v=>V.h=+v);
-seg('sp','Lightness spacing',[['linear','Even'],['parabolic','Ends'],['adjusted','Adjusted'],['arc','Arc'],['prismcolor','Prism']],()=>S.sp,v=>S.sp=v);
-seg('nm','Stop names',[['w','50 to 950'],['c','1, 2, 3']],()=>S.nm,v=>S.nm=v);
+rows('r1',['hue','sat','shift','comp']);rows('r2',['q']);rows('r3',['n','d0','l0']);
+seg('hsel','Handle',[[0,'Black'],[1,'Dark'],[2,'Peak'],[3,'Light'],[4,'White']],()=>V.h,v=>V.h=+v);
+seg('sp','Spacing',[['linear','Even'],['parabolic','Ends'],['adjusted','Adjust'],['arc','Arc'],['prismcolor','Prism']],()=>S.sp,v=>S.sp=v);
+seg('nm','Names',[['w','50 to 950'],['c','1, 2, 3']],()=>S.nm,v=>S.nm=v);
 seg('cs','Color space',[['oklch','okLCh'],['srlch','srLCh'],['cielch','CIE LCh'],['cielchuv','LChuv'],['jzczhz','JzCzHz'],['munsell','Munsell']],()=>S.cs,v=>{S.cs=v;unpin()});
-seg('il','Illuminant',[['d50','D50'],['d65','D65'],['d75','D75']],()=>S.il,v=>{S.il=v;unpin()});
-seg('sm','Smooth uneven clipping',[['n','Off'],['y','On']],()=>S.smooth,v=>S.smooth=v);
+seg('il','Illuminant',[['d50','D50 <small>Warm</small>'],['d65','D65 <small>Normal</small>'],['d75','D75 <small>Cool</small>']],()=>S.il,v=>{S.il=v;unpin()});
+seg('sm','Smoothing',[['n','Off'],['y','On']],()=>S.smooth,v=>S.smooth=v);
 seg('cm','Method',[['wcag','WCAG 2'],['apca','APCA']],()=>V.cm,v=>V.cm=v);
 seg('scope','Include',[['all','Whole family'],['one','Main ramp']],()=>V.scope,v=>V.scope=v);
 seg('val','Values',[['hex','Hex'],['okl','oklch()']],()=>V.val,v=>V.val=v);
 /* An exact brand match only holds in okLCh under D65, so leaving either one releases it. */
 function unpin(){if(S.pin&&(S.cs!=='oklch'||S.il!=='d65')){S.pin=null;toast('Brand match released. It is exact only in okLCh, D65.')}}
-const CSN={oklch:'Steady hue as chroma rises. The default for screen work.',srlch:'Familiar LCh behavior with less blue-to-purple skew.',cielch:'Matches older CIELAB print and colorimetry workflows.',cielchuv:'Matches CIELUV lighting and display references.',jzczhz:'Built for HDR. Differs most in blue-cyan and the darkest tones.',munsell:'Interpolated from the 1943 renotation of physical chips.'};
-const ILN={d50:'Warm. The print and proofing standard.',d65:'Neutral. The standard for screens and CSS.',d75:'Cool. Overcast daylight.'};
-const SPN={linear:'Equal lightness between stops.',parabolic:'More stops near black and white.',adjusted:'Closer to Munsell value steps.',arc:'Equal distance along the curve.',prismcolor:'A fixed 21-stop scale from black to white, so stop count and end points are locked.'};
+const CSN={oklch:'Steady hue as chroma rises. Screen default.',srlch:'Familiar LCh, less blue-to-purple skew.',cielch:'For CIELAB print and colorimetry work.',cielchuv:'For CIELUV lighting and display work.',jzczhz:'Built for HDR. Shifts blue-cyan and darks.',munsell:'From the 1943 renotation of physical chips.'};
+const SPN={linear:'Equal lightness steps',parabolic:'More near black and white',adjusted:'Closer to Munsell value',arc:'Equal distance on the curve',prismcolor:'Fixed 21 stops, 0 to 100%'};
 const PRE={Balanced:[.55,.19,.27,.125,.8,.115],Vivid:[.6,.26,.3,.17,.82,.13],Soft:[.62,.1,.3,.06,.84,.055],Deep:[.42,.2,.24,.15,.72,.1]};
 $('pre').innerHTML=Object.keys(PRE).map(k=>`<button data-k="${k}">${k}</button>`).join('');
 $('pre').onclick=e=>{const a=PRE[e.target.dataset.k];if(!a)return;S.pk=[a[0],a[1]];S.lk=[a[2],a[3]];S.rk=[a[4],a[5]];S.q=1;S.sat=1;S.pin=null;draw();commit()};
-$('hf').innerHTML='<label class="fld" for="hL">Lightness<input type="number" id="hL" step="0.01"></label><label class="fld" for="hC">Chroma<input type="number" id="hC" step="0.005"></label>';
+$('hf').innerHTML='<span id="hN"></span><label for="hL">Lightness</label><input type="number" id="hL" step="0.01"><label for="hC">Chroma</label><input type="number" id="hC" step="0.005">';
 $('hL').onchange=e=>{if(e.target.value!=='')move(V.h,+e.target.value,null);e.target.blur();draw();commit()};$('hC').onchange=e=>{if(e.target.value!=='')move(V.h,null,+e.target.value);e.target.blur();draw();commit()};
 $('sur').onchange=e=>{V.sur=e.target.value;draw();save()};
 
@@ -792,7 +788,7 @@ function move(i,L,C){const k=knots(),x=k.x,p=prism();
 /* ---- chart ---- */
 const YM={};function ymax(){const k=S.cs+S.il;if(!YM[k]){let m=0;for(let h=0;h<360;h+=12)for(let L=.3;L<1;L+=.05)m=Math.max(m,findMaxChroma(L,h,S.cs,S.il));YM[k]=m*1.1}return YM[k]}
 const hAt=L=>{const p=P(),t=cl((p.rampLight-L)/(p.rampLight-p.rampDark||1),0,1);return S.hue+S.shift*(t-.5)*2};
-let W=0,H=0,sk='';const LEAD=30,TOP=20;
+let W=0,H=0,sk='';const LEAD=18,TOP=20;
 const X=L=>L*W,Y=C=>TOP+(H-TOP)*(1-C/ymax());
 function slice(){const cv=$('cv'),d=devicePixelRatio||1,k=[W,H,d,S.hue,S.shift,S.cs,S.il,S.shift?S.d0+'/'+S.l0+S.sp:''].join();if(k===sk)return;sk=k;
   cv.width=W*d;cv.height=(H+LEAD)*d;const g=cv.getContext('2d');g.scale(d,d);const w=150,h=64,o=document.createElement('canvas');o.width=w;o.height=h;const og=o.getContext('2d'),im=og.createImageData(w,h),M=ymax();
@@ -828,15 +824,15 @@ function draw(){build();
   for(const k in R){const v=k==='n'?main.length:S[k];$('r-'+k).value=v;val('n-'+k,+v.toFixed(3));if('n d0 l0'.includes(k))$('r-'+k).disabled=$('n-'+k).disabled=prism()}
   const pc=S.pk[1],t=(k,g)=>$('r-'+k).style.setProperty('--t',g);
   t('hue',grad(18,x=>hx(.65,Math.max(pc,.1),x*360)));t('sat',grad(6,x=>hx(S.pk[0],pc*x*2,S.hue)));t('shift',grad(4,x=>hx(.6,Math.max(pc,.1),S.hue+(x-.5)*60)));t('d0',grad(5,x=>hx(.02+.43*x,0,0)));t('l0',grad(5,x=>hx(.7+.3*x,0,0)));
-  segs.forEach(f=>f());val('name',S.name);$('csN').textContent=CSN[S.cs];$('ilN').textContent=ILN[S.il];val('fmt',V.fmt);$('sur').value=V.sur;$('spN').textContent=SPN[S.sp];
+  segs.forEach(f=>f());val('name',S.name);$('csN').textContent=CSN[S.cs];val('fmt',V.fmt);$('sur').value=V.sur;$('spN').textContent=SPN[S.sp];
   const k=knots();val('hL',+k.x[V.h].toFixed(3));val('hC',+k.y[V.h].toFixed(3));$('hC').disabled=V.h%4===0;$('hL').disabled=V.h%4===0&&prism();
   chart();
   /* ramp, dark to light so it lines up with the chart */
   const rp=$('ramp'),n=main.length;while(rp.children.length>n)rp.lastChild.remove();while(rp.children.length<n){const b=document.createElement('button');b.innerHTML='<b></b><span></span>';rp.append(b)}
   const cw=rp.clientWidth/n;main.forEach((s,i)=>{const b=rp.children[n-1-i];b.dataset.i=i;b.style.background=s.hex;b.style.color=inkOn(s.hex);b.setAttribute('aria-pressed',i===V.i);b.setAttribute('aria-label',`${s.name}, ${s.hex}`);b.firstChild.textContent=cw>=25||i%2===0?s.name:'';b.lastChild.textContent=cw>=50?s.hex.slice(1).toUpperCase():s.pin?'Pin':''});
   const s=main[V.i];$('rdN').textContent=s.name;$('rdH').textContent=s.hex.toUpperCase();$('rdO').textContent=okl(s.hex);
-  const cl2=main.filter(s=>s.clipped);$('gam').textContent=cl2.length?`${cl2.length===1?'Stop':'Stops'} ${list(cl2)} ${cl2.length===1?'asks':'ask'} for more chroma than sRGB can show. ${S.comp===100?'The dashed lines show how far each was pulled in.':S.comp?'Compression is partial, so channels are clamped and lightness can drift.':'Compression is off, so channels are clamped and hue can drift.'}`:'Every stop fits inside sRGB.';
-  const pi=main.find(s=>s.pin);$('pinNote').textContent=pi?`Stop ${pi.name} is exactly ${S.pin.toUpperCase()}.`:'Sets hue and peak, and keeps your exact color as a stop.';val('pick',pi?S.pin:main[V.i].hex);
+  const cl2=main.filter(s=>s.clipped);const pi=main.find(s=>s.pin);$('gam').textContent=(pi?`Stop ${pi.name} is exactly ${S.pin.toUpperCase()}. `:'')+(cl2.length?`${cl2.length===1?'Stop':'Stops'} ${list(cl2)} past sRGB: ${S.comp===100?'pulled in to fit.':S.comp?'partly pulled in, then channels are clamped.':'channels are clamped, so hue can drift.'}`:'Every stop fits inside sRGB.');
+  $('hN').textContent=HN[V.h];val('pick',pi?S.pin:main[V.i].hex);
   family();contrast();tokens()}
 let fk='';
 function family(){const box=$('fam'),key=S.fam.map(f=>f.k).join()+'|'+S.fam.length;
@@ -861,7 +857,7 @@ $('copyB').onclick=$('copyTop').onclick=()=>clip(text,`Copied ${tokens.c} tokens
 $('ramp').onclick=e=>{const b=e.target.closest('button');if(!b)return;V.i=+b.dataset.i;draw();save();clip(main[V.i].hex,'Copied '+main[V.i].hex.toUpperCase())};
 $('cpH').onclick=()=>clip(main[V.i].hex.toUpperCase(),'Copied '+main[V.i].hex.toUpperCase());$('cpO').onclick=()=>clip(okl(main[V.i].hex),'Copied '+okl(main[V.i].hex));
 $('name').oninput=e=>{S.name=e.target.value;soon()};$('name').onchange=commit;
-function match(raw){let h=raw.trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=h.replace(/./g,'$&$&');if(!/^[0-9a-f]{6}$/i.test(h)){$('pinNote').textContent='Enter 3 or 6 hex digits, such as #3B67D7.';return}
+function match(raw){let h=raw.trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(h))h=h.replace(/./g,'$&$&');if(!/^[0-9a-f]{6}$/i.test(h)){toast('Enter 3 or 6 hex digits, such as #3B67D7.');return}
   const c=toLCH('#'+h),pL=cl(c.L,S.dark+.06,S.light-.06);S.cs='oklch';S.il='d65';S.pin='#'+h.toLowerCase();if(c.C>.002)S.hue=Math.round(c.h*10)/10;S.sat=1;S.q=1;S.pk=[pL,c.C];S.lk=[S.dark+(pL-S.dark)*.38,c.C*.66];S.rk=[pL+(S.light-pL)*.57,c.C*.6];$('hex').value='#'+h.toUpperCase();draw();V.i=main.findIndex(s=>s.pin);draw();commit()}
 $('match').onclick=()=>match($('hex').value);$('hex').onkeydown=e=>{if(e.key==='Enter')match(e.target.value)};$('pick').onchange=e=>match(e.target.value);
 $('undo').onclick=()=>go(past,next);$('redo').onclick=()=>go(next,past);$('reset').onclick=()=>{S=copy(DEF);$('hex').value='';draw();commit();toast('Reset. Undo brings your ramp back.')};
